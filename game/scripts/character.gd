@@ -3,6 +3,7 @@ extends Node2D
 ## Affiche et anime un personnage d'après ses données. Ne connaît aucun identifiant.
 
 const ENTER_SPEED := 1500.0
+const ARMS_Y := -342.0
 
 signal vanished(at: Vector2)
 
@@ -22,6 +23,7 @@ var _face_tween: Tween
 var _gag_tween: Tween
 
 @onready var visual: Node2D = $Visual
+@onready var arms: Sprite2D = $Visual/Arms
 @onready var body: Sprite2D = $Visual/Body
 @onready var face: Sprite2D = $Visual/Face
 @onready var accessory: Sprite2D = $Visual/Accessory
@@ -37,6 +39,7 @@ func setup(character: CharacterData, settings: Tuning, lane: Vector2, from_left:
 
 
 func _ready() -> void:
+	arms.texture = data.arms
 	body.texture = data.body
 	face.texture = data.face_neutral
 	accessory.texture = data.accessory
@@ -69,6 +72,9 @@ func _process(delta: float) -> void:
 			_goal = _next_goal()
 	var walking := _wait <= 0.0 and (data.speed > 0.0 or not _entered)
 	visual.position.y = -absf(sin(_time * 9.0)) * data.bounce if walking else 0.0
+	var rage := 2.0 if hits >= tuning.hits_to_anger else 1.0
+	face.rotation = sin(_time * 3.1) * 0.035 * rage
+	arms.position.y = ARMS_Y + sin(_time * 7.0 * rage) * 7.0
 
 
 func _next_goal() -> float:
@@ -89,7 +95,7 @@ func zone_at(point: Vector2) -> StringName:
 	var local := point - position
 	if data.zone_head.grow(tuning.hit_tolerance).has_point(local):
 		return &"head"
-	if data.zone_body.grow(tuning.hit_tolerance).has_point(local):
+	if data.zone_body.grow(tuning.hit_tolerance).has_point(local) or data.zone_arms.has_point(local):
 		return &"body"
 	return &""
 

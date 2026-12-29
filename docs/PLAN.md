@@ -15,3 +15,5 @@
 | C | trois personnages, expressions, gags | répliques spéciales, duo, retrait d'un personnage |
 | D | titre, manche de 45 s, fin, sauvegarde | partie complète, record conservé |
 | E | quatre captures, `docs/DEMO.md` | relecture visuelle |
+
+Mise à jour du 29/12 : après la démo 1, style graphique refait en BD franco-belge vectorielle (voir `docs/DECISIONS.md`).

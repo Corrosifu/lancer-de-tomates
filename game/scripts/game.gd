@@ -10,6 +10,8 @@ const HAND := Vector2(540, 1475)
 const THROW_LINE_Y := 1330.0
 const FEET_Y := 1180.0
 const MAX_SOLOS := 3
+## Rotation de la roue du décor (radians par seconde).
+const WHEEL_SPEED := 0.12
 const CHARACTER := preload("res://scenes/character.tscn")
 const PUFF := preload("res://scenes/puff.tscn")
 
@@ -42,6 +44,7 @@ var _shake: Tween
 
 @onready var world: Node2D = $World
 @onready var stage: Node2D = $World/Stage
+@onready var wheel: Sprite2D = $World/Stage/Wheel
 @onready var cast: Node2D = $World/Stage/Cast
 @onready var flying: Node2D = $World/Stage/Flying
 @onready var effects: Node2D = $World/Stage/Effects
@@ -146,6 +149,7 @@ func _plan_round() -> Array[Array]:
 
 
 func _process(delta: float) -> void:
+	wheel.rotation += WHEEL_SPEED * delta
 	if not playing:
 		return
 	elapsed += delta
@@ -251,7 +255,8 @@ func _hit(character: Character, zone: StringName, object: ProjectileData, point:
 	_play(impact_player, reactions.pick_sound(object.sounds))
 	_puff(point, object.color, 14, 1.0)
 	_show_hitmarker(point)
-	_popup(("TÊTE ! +%d" if zone == &"head" else "+%d") % (points * combo), point + Vector2(0, -60), 72 if zone == &"head" else 60)
+	# Sous le point d'impact : les points ne doivent pas cacher la grimace.
+	_popup(("TÊTE ! +%d" if zone == &"head" else "+%d") % (points * combo), point + Vector2(0, 190), 72 if zone == &"head" else 60)
 	_refresh_hud()
 	if _bomb == null:  # la foule a la parole pendant que la bombe tombe
 		if combo >= tuning.combo_max:
@@ -358,7 +363,7 @@ func _popup(text: String, point: Vector2, font_size: int) -> void:
 	effects.add_child(label)
 	label.position = (point - label.get_minimum_size() / 2.0).clamp(Vector2(30, 480), Vector2(1050 - label.get_minimum_size().x, 1300))
 	var tween := label.create_tween()
-	tween.tween_property(label, ^"position:y", -110.0, 0.7).as_relative().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(label, ^"position:y", -90.0, 0.7).as_relative().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.parallel().tween_property(label, ^"modulate:a", 0.0, 0.3).set_delay(0.45)
 	tween.tween_callback(label.queue_free)
 

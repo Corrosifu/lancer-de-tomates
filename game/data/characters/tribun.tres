@@ -6,19 +6,22 @@
 [ext_resource type="Texture2D" path="res://art/tribun_touche.svg" id="face_hit"]
 [ext_resource type="Texture2D" path="res://art/tribun_furieux.svg" id="face_angry"]
 [ext_resource type="Texture2D" path="res://art/tribun_accessoire.svg" id="accessory"]
+[ext_resource type="Texture2D" path="res://art/tribun_bras.svg" id="arms"]
 
 [resource]
 script = ExtResource("script")
 id = &"tribun"
 display_name = "Le Tribun"
+arms = ExtResource("arms")
 body = ExtResource("body")
 face_neutral = ExtResource("face_neutral")
 face_hit = ExtResource("face_hit")
 face_angry = ExtResource("face_angry")
 accessory = ExtResource("accessory")
 sign_text = "NE PAS TOUCHER"
-zone_head = Rect2(-92, -690, 184, 200)
-zone_body = Rect2(-170, -490, 340, 470)
+zone_head = Rect2(-105, -650, 210, 265)
+zone_body = Rect2(-135, -385, 270, 370)
+zone_arms = Rect2(-260, -600, 520, 260)
 move = 1
 speed = 420.0
 pause = 0.25

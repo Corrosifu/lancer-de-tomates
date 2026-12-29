@@ -1,136 +1,251 @@
 #!/usr/bin/env python3
-"""Dessine toutes les images du jeu en SVG. Usage : python3 art/make_svg.py
-Les personnages partagent un même canevas de 440 x 760 (pieds en bas) : corps, visage et accessoire se superposent sans réglage."""
+"""Dessine toutes les images du jeu en SVG, style BD franco-belge : gros contour noir, aplats, une seule ombre nette.
+Usage : python3 art/make_svg.py, puis python3 art/declare_assets.py
+
+Personnages : canevas commun de 600 x 820, pieds à y = 750, cou en (300, 280). Les couches bras, corps, visage et accessoire
+se superposent sans réglage, et la tête pivote autour du cou."""
+import random
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "game/art"
-K = "#1d1a26"  # contour
+K = "#0d0b10"
+SKIN, SKIN_S = "#f2b98c", "#cf8558"
+WHITE, WHITE_S = "#ffffff", "#c9cfe0"
+MIRROR = "translate(600 0) scale(-1 1)"
+count = 0
 
 
-def save(name: str, w: int, h: int, body: str) -> None:
+def save(name: str, w: int, h: int, body: str, view: str = "", scale: float = 1.0) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{name}.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n'
-        f'<g stroke="{K}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" fill="none">\n{body.strip()}\n</g>\n</svg>\n',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * scale:g}" height="{h * scale:g}" viewBox="{view or f"0 0 {w} {h}"}">\n{body}\n</svg>\n',
         encoding="utf-8", newline="\n")
 
 
-def p(d: str, fill: str = "none", extra: str = "") -> str:
-    return f'<path d="{d}" fill="{fill}" {extra}/>\n'
+def layer(name: str, body: str) -> None:
+    save(name, 600, 820, body, "0 -40 600 820", 0.9)
 
 
-def c(x: float, y: float, r: float, fill: str, extra: str = "") -> str:
-    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" {extra}/>\n'
+def shape(d: str, fill: str, shade: str = "", shadow: str = "", w: float = 11) -> str:
+    """Aplat, une ombre nette découpée dans la forme, puis contour."""
+    global count
+    count += 1
+    s = f'<path d="{d}" fill="{fill}"/>'
+    if shadow:
+        parts = "".join(f'<path d="{part} Z" fill="{shade}"/>' for part in shadow.split(" Z") if part.strip())
+        s = f'<clipPath id="c{count}"><path d="{d}"/></clipPath>{s}<g clip-path="url(#c{count})">{parts}</g>'
+    return s + line(d, w) + "\n"
 
 
-def e(x: float, y: float, rx: float, ry: float, fill: str, extra: str = "") -> str:
-    return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{fill}" {extra}/>\n'
+def line(d: str, w: float = 7, color: str = K) -> str:
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>\n'
 
 
-FLAT = 'stroke="none"'
+def flat(d: str, color: str) -> str:
+    return f'<path d="{d}" fill="{color}"/>\n'
 
 
-def eyes(x: float, y: float, gap: float, look: float = 0, rx: float = 17, ry: float = 21) -> str:
-    return "".join(e(x + s * gap, y, rx, ry, "#fff", 'stroke-width="7"') + c(x + s * gap + look, y + 2, 8, K, FLAT) for s in (-1, 1))
+def dot(x: float, y: float, r: float, color: str = K) -> str:
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{color}"/>\n'
 
 
-def shut(x: float, y: float, gap: float) -> str:  # yeux plissés > <
-    return p(f"M{x-gap-17} {y-15} L{x-gap+13} {y} L{x-gap-17} {y+15}") + p(f"M{x+gap+17} {y-15} L{x+gap-13} {y} L{x+gap+17} {y+15}")
+def group(transform: str, body: str) -> str:
+    return f'<g transform="{transform}">{body}</g>\n'
 
 
-def brows(x: float, y: float, gap: float, tilt: float) -> str:  # tilt > 0 : colère
-    return p(f"M{x-gap-22} {y-tilt} L{x-gap+20} {y+tilt}", extra='stroke-width="13"') + p(f"M{x+gap+22} {y-tilt} L{x+gap-20} {y+tilt}", extra='stroke-width="13"')
+def both(body: str) -> str:
+    return body + group(MIRROR, body)
 
 
-def steam(x: float, y: float, w: float) -> str:
-    return "".join(p(f"M{x+s*w} {y} q{s*26} -8 {s*22} -30 q{s*30} 0 {s*24} -28", extra='stroke="#fff" stroke-width="9"') for s in (-1, 1))
+def crossed(x: float, y: float) -> str:  # yeux fermés sous le choc : > <
+    return line(f"M{x-24} {y-20} L{x+20} {y} L{x-24} {y+20}", 11)
 
 
-# --- Le Tribun : large, carré, poings levés, cravate rouge ---
-SKIN = "#f2c49b"
-save("tribun_corps", 440, 760,
-     p("M150 560 L140 745 L205 745 L220 600 L235 745 L300 745 L290 560 Z", "#3b3f56")
-     + p("M60 330 L24 210 L78 190 L128 300 Z", "#565c7d") + p("M380 330 L416 210 L362 190 L312 300 Z", "#565c7d")
-     + c(48, 178, 36, SKIN) + c(392, 178, 36, SKIN)
-     + p("M30 172 h34 M34 190 h30 M376 172 h34 M376 190 h30", extra='stroke-width="6"')
-     + p("M40 320 Q60 275 170 268 L270 268 Q380 275 400 320 L318 590 L122 590 Z", "#565c7d")
-     + p("M170 268 L220 400 L270 268 Z", "#fff")
-     + p("M203 282 L237 282 L230 312 L252 440 L220 478 L188 440 L210 312 Z", "#d92b3a")
-     + p("M124 292 L196 450 M316 292 L244 450", extra='stroke-width="7"')
-     + p("M132 180 Q128 262 220 268 Q312 262 308 180 Q312 88 220 86 Q128 88 132 180 Z", SKIN)
-     + p("M130 168 Q116 84 196 72 Q258 54 302 96 Q322 126 308 170 Q286 124 220 122 Q152 124 130 168 Z", "#8d8f9c"))
-save("tribun_neutre", 440, 760, brows(220, 150, 40, 5) + eyes(220, 180, 40) + p("M214 190 q18 14 2 20", extra='stroke-width="7"') + p("M188 234 Q220 224 252 234"))
-save("tribun_touche", 440, 760, brows(220, 142, 40, -7) + shut(220, 182, 42) + e(220, 234, 24, 20, "#7a1f2b"))
-save("tribun_furieux", 440, 760, steam(220, 170, 104) + brows(220, 156, 40, 12) + eyes(220, 184, 40, 0, 17, 17)
-     + p("M176 220 Q220 204 264 220 L256 254 Q220 264 184 254 Z", "#7a1f2b") + p("M186 226 Q220 214 254 226 L252 234 L188 234 Z", "#fff", 'stroke-width="5"'))
-save("tribun_accessoire", 440, 760, e(220, 40, 84, 22, "none", 'stroke-width="26"') + e(220, 40, 84, 22, "none", 'stroke="#ffd23f" stroke-width="12"'))
+def stars() -> str:  # chandelles autour de la tête, code classique de la BD
+    star = "M0 -22 L6 -7 L22 -6 L10 4 L14 20 L0 11 L-14 20 L-10 4 L-22 -6 L-6 -7 Z"
+    return "".join(group(f"translate({x} {y}) rotate({a})", shape(star, "#ffd21f", w=7)) for x, y, a in ((150, 96, -14), (452, 84, 12), (120, 200, 20)))
 
-# --- La Guetteuse : haute et en cloche, grand manteau, chapeau de vigie, longue-vue ---
-SKIN = "#e9b48c"
-save("guetteuse_corps", 440, 760,
-     p("M176 690 L170 745 L212 745 L214 690 Z M228 690 L230 745 L272 745 L266 690 Z", "#2c2540")
-     + p("M184 262 Q130 420 84 700 Q220 736 356 700 Q310 420 256 262 Z", "#1f9e8f")
-     + p("M220 280 V712", extra='stroke-width="7"') + "".join(c(240, y, 7, "#ffd23f", 'stroke-width="5"') for y in (360, 440, 520, 600))
-     + p("M182 280 Q132 330 124 440 Q150 470 176 446 Q180 380 204 330 Z", "#178377") + c(150, 462, 24, SKIN)
-     + p("M176 258 Q220 306 264 258 L276 296 Q220 336 164 296 Z", "#f4a72c")
-     + p("M142 128 Q124 262 164 270 Q220 288 276 270 Q316 262 298 128 Z", "#6d3d2a")
-     + p("M156 170 Q156 256 220 262 Q284 256 284 170 Q284 120 220 118 Q156 120 156 170 Z", SKIN)
-     + p("M94 128 Q220 78 346 128 Q220 156 94 128 Z", "#28305e") + p("M150 112 Q156 40 220 38 Q284 40 290 112 Q220 94 150 112 Z", "#28305e")
-     + p("M151 104 Q220 84 289 104", extra='stroke="#ffd23f" stroke-width="8"'))
-save("guetteuse_neutre", 440, 760, eyes(222, 182, 32, 8, 18, 22) + p("M200 232 Q222 242 246 230"))
-save("guetteuse_touche", 440, 760, shut(222, 184, 34) + e(222, 234, 16, 18, "#7a1f2b"))
-save("guetteuse_furieux", 440, 760, steam(220, 176, 84) + brows(222, 160, 32, 9) + eyes(222, 188, 32, 8, 17, 17) + p("M194 240 L208 228 L222 240 L236 228 L250 240"))
-save("guetteuse_accessoire", 440, 760,
-     p("M250 288 Q312 300 352 236 L322 206 Q296 246 262 254 Z", "#178377")
-     + p("M296 172 L352 160 L356 200 L300 206 Z", "#c98a2b") + p("M350 154 L420 138 L426 208 L356 206 Z", "#e6b04a") + c(334, 214, 25, SKIN))
 
-# --- Le Sortant : fin, cintré, main sur la hanche, valise ---
-SKIN = "#f5cda6"
-save("sortant_corps", 440, 760,
-     p("M176 520 L162 745 L212 745 L222 570 L238 745 L288 745 L268 520 Z", "#1c2b57")
-     + p("M166 306 L78 410 L160 500 L178 460 L130 412 L180 370 Z", "#27407f")
-     + p("M276 306 Q330 380 336 494 L298 500 Q290 420 258 372 Z", "#27407f") + c(318, 514, 24, SKIN)
-     + p("M160 296 Q220 262 280 296 L262 430 L276 560 L166 560 L180 430 Z", "#27407f")
-     + p("M194 276 L220 370 L246 276 Z", "#fff") + p("M212 286 h18 l8 74 l-18 24 l-16 -24 Z", "#55b4e8")
-     + p("M200 256 V284 Q220 302 240 284 V256 Z", SKIN)
-     + p("M152 168 Q150 262 220 270 Q290 262 288 168 Q286 96 220 94 Q154 96 152 168 Z", SKIN)
-     + p("M150 172 Q138 92 200 74 Q276 54 304 108 Q262 96 214 116 Q172 132 150 172 Z", "#5d3b23"))
-save("sortant_neutre", 440, 760, p("M172 144 Q190 130 208 142 M236 146 L268 146", extra='stroke-width="11"') + eyes(222, 176, 32, 3, 15, 17) + p("M194 226 Q228 246 256 218") + p("M252 212 l12 4", extra='stroke-width="7"'))
-save("sortant_touche", 440, 760, brows(222, 140, 32, -8) + eyes(222, 178, 32, 0, 20, 25) + e(222, 236, 13, 17, "#7a1f2b"))
-save("sortant_furieux", 440, 760, steam(220, 170, 82) + brows(222, 152, 32, 10) + eyes(222, 180, 32, 0, 15, 15) + p("M188 222 H256 V244 H188 Z M211 222 V244 M234 222 V244", "#fff", 'stroke-width="7"'))
-save("sortant_accessoire", 440, 760,
-     p("M296 548 V526 Q296 512 318 512 Q340 512 340 526 V548", extra='stroke-width="12"')
-     + p("M242 548 H396 Q408 548 408 562 V666 Q408 680 396 680 H242 Q230 680 230 666 V562 Q230 548 242 548 Z", "#b5652f")
-     + p("M264 548 V680 M374 548 V680", extra='stroke="#7c3f18" stroke-width="12"') + p("M306 604 h26 v22 h-26 Z", "#ffd23f", 'stroke-width="7"'))
+def steam() -> str:
+    puff = shape("M140 150 C120 152 110 138 118 126 C102 122 100 104 114 98 C116 82 138 80 144 94 C160 92 166 110 156 118 C164 132 156 148 140 150 Z", "#fff", WHITE_S, "M100 128 H170 V160 H100 Z", 8)
+    return group("translate(-22 0)", puff) + group("translate(622 0) scale(-1 1)", puff)
 
-# --- Objets et taches ---
-save("tomate", 160, 160, p("M80 38 Q150 26 148 90 Q144 150 80 148 Q16 150 12 90 Q10 26 80 38 Z", "#e5352b")
-     + p("M80 40 L52 22 M80 40 L108 20 M80 40 L80 12 M80 40 L42 46 M80 40 L118 46", extra='stroke="#1d1a26" stroke-width="18"')
-     + p("M80 40 L52 22 M80 40 L108 20 M80 40 L80 12 M80 40 L42 46 M80 40 L118 46", extra='stroke="#4caf3d" stroke-width="9"')
-     + p("M34 84 Q34 62 50 58", extra='stroke="#fff" stroke-width="9"'))
-save("farine", 160, 160, p("M30 34 L130 34 L142 146 L18 146 Z", "#f6ecd6") + p("M34 34 L26 14 L52 22 L80 12 L108 22 L134 14 L126 34 Z", "#fff")
-     + p("M58 118 Q80 40 102 118 M80 118 V70 M80 86 L64 76 M80 86 L96 76 M80 102 L64 92 M80 102 L96 92", extra='stroke="#c98a2b" stroke-width="7"'))
-save("assiette", 160, 160, c(80, 80, 68, "#fff") + c(80, 80, 42, "#e8f1fb", 'stroke-width="6"')
-     + "".join(p(d, extra='stroke="#3b82d6" stroke-width="8"') for d in ("M80 24 V28", "M80 132 V136", "M24 80 H28", "M132 80 H136", "M40 40 l3 3", "M117 117 l3 3", "M120 40 l-3 3", "M43 117 l-3 3")))
-save("tache_tomate", 220, 220, p("M108 40 Q128 12 138 48 Q190 28 172 78 Q214 92 176 118 Q200 168 150 158 Q142 210 114 166 Q74 206 76 154 Q20 164 48 118 Q8 92 54 80 Q40 28 108 40 Z", "#e5352b", 'stroke="#8f1717" stroke-width="7"')
-     + "".join(e(x, y, 6, 9, "#ffd98a", FLAT) for x, y in ((90, 90), (130, 84), (112, 124), (146, 122))))
-save("tache_farine", 220, 220, p("M60 70 Q70 26 112 46 Q160 26 166 74 Q206 96 170 130 Q168 182 118 166 Q70 186 58 140 Q14 112 60 70 Z", "#fff", 'stroke="#cfc6b4" stroke-width="7"'))
-save("tache_assiette", 220, 220, "".join(p(d, "#fff", 'stroke-width="7"') for d in ("M108 100 L60 60 L104 36 Z", "M122 98 L132 40 L176 74 Z", "M126 116 L190 112 L160 160 Z", "M104 124 L118 186 L66 166 Z", "M94 112 L34 130 L42 84 Z")))
-save("nuage", 260, 260, p("M60 90 Q64 34 124 46 Q180 18 204 74 Q254 92 232 144 Q240 206 178 208 Q128 248 86 210 Q22 212 32 152 Q6 110 60 90 Z", "#fff", 'stroke="#d8d0c0" stroke-width="8"'))
-save("bombe_farine", 260, 300, p("M44 96 Q10 180 40 264 Q130 300 220 264 Q250 180 216 96 Z", "#f6ecd6") + p("M44 96 Q30 40 74 46 Q96 20 130 40 Q164 20 186 46 Q230 40 216 96 Q130 118 44 96 Z", "#fff")
-     + p("M50 92 Q130 114 210 92", extra='stroke="#d92b3a" stroke-width="16"') + p("M96 230 Q130 110 164 230 M130 230 V150 M130 176 L106 160 M130 176 L154 160 M130 204 L106 188 M130 204 L154 188", extra='stroke="#c98a2b" stroke-width="9"'))
-X = "M20 20 L60 60 M140 20 L100 60 M20 140 L60 100 M140 140 L100 100"
-save("hitmarker", 160, 160, p(X, extra='stroke-width="26"') + p(X, extra='stroke="#fff" stroke-width="12"'))
 
-# --- Décor de meeting, plus grand que l'écran pour couvrir tous les formats ---
-S = 'stroke-width="8"'
-flags = "".join(p(f"M{x} {700 + 26 * (i % 2)} h110 l-55 90 Z", ("#ffd23f", "#ff7f50", "#7fd1c7")[i % 3], S) for i, x in enumerate(range(10, 2000, 118)))
-save("decor", 2000, 2800, p("M0 0 H2000 V1560 H0 Z", "#35508a", FLAT)
-     + "".join(p(f"M{x} 0 h100 V1560 h-100 Z", "#2f477c", FLAT) for x in range(0, 2000, 200))
-     + p("M760 0 L300 1560 H1000 Z M1240 0 L1700 1560 H1000 Z", "#ffffff", 'stroke="none" fill-opacity="0.07"')
-     + p("M0 716 Q1000 700 2000 716", extra=S) + flags
-     + p("M0 1540 H2000 V2800 H0 Z", "#c98d58", S)
-     + "".join(p(f"M{1000 + (x - 1000) * 0.55} 1544 L{1000 + (x - 1000) * 1.6} 2800", extra='stroke="#a86f40" stroke-width="7"') for x in range(-200, 2300, 200))
-     + e(1000, 1645, 440, 62, "#000", 'stroke="none" fill-opacity="0.16"')
-     + p("M0 1810 H2000 V1850 H0 Z", "#d92b3a", S))
+# ---------------------------------------------------------------- Le Tribun
+SUIT, SUIT_S, PANTS, PANTS_S = "#5b6f96", "#3b4a6d", "#39435c", "#252c40"
+HAIR, HAIR_S = "#3a2a26", "#1f1614"
+fist = (shape("M36 208 C20 184 14 156 24 138 C28 126 42 122 52 128 C56 112 78 108 86 120 C96 108 116 112 118 126 C132 122 142 134 140 150 C142 176 134 204 122 222 Z", SKIN, SKIN_S,
+              "M10 180 C40 204 90 206 146 176 V240 H10 Z M20 130 C28 160 24 180 34 200 L10 200 V130 Z")
+        + line("M52 128 C48 142 50 154 56 162") + line("M86 120 C82 136 84 150 88 160") + line("M118 128 C114 140 114 150 118 160")
+        + shape("M36 170 C52 158 84 158 104 168 C116 176 110 192 96 192 C76 192 60 190 44 196 Z", SKIN, SKIN_S, "M36 184 H112 V200 H36 Z", 9))
+arm = (shape("M190 344 C120 366 66 372 46 330 C32 300 36 262 48 226 L116 238 C108 262 110 284 122 290 C146 292 170 280 214 282 Z", SUIT, SUIT_S, "M40 316 C80 352 130 344 180 318 L190 360 L60 390 Z")
+       + line("M112 292 C102 300 96 306 92 316") + line("M60 300 C68 306 76 306 84 302", 6)
+       + shape("M42 206 L122 220 L117 246 L38 232 Z", WHITE, WHITE_S, "M38 224 L120 238 V250 H36 Z", 9) + group("translate(-4 0)", fist))
+layer("tribun_bras", both(arm))
+leg = (shape("M196 540 C188 610 184 650 186 700 L250 700 C252 660 262 620 276 590 L300 540 Z", PANTS, PANTS_S, "M186 540 H214 C204 620 206 660 210 710 H180 Z")
+       + shape("M192 694 C160 700 128 712 124 738 C124 748 132 750 144 750 H250 C258 750 256 712 252 694 Z", "#2b2320", "#120d0c", "M120 734 H260 V756 H120 Z") + flat("M146 716 q14 -10 30 -8 q-10 8 -22 12 Z", "#fff"))
+layer("tribun_corps", both(leg)
+      + shape("M300 262 C250 262 206 266 176 290 C142 318 150 372 164 430 C174 482 176 540 172 592 C214 612 262 612 300 604 C338 612 386 612 428 592 C424 540 426 482 436 430 C450 372 458 318 424 290 C394 266 350 262 300 262 Z", SUIT, SUIT_S,
+              "M150 300 C186 360 180 470 206 620 H150 Z M452 300 C408 380 420 480 384 620 H452 Z M190 560 C260 590 340 590 410 560 V630 H190 Z")
+      + shape("M246 262 L300 470 L354 262 Z", WHITE, w=9)
+      + both(shape("M246 256 L176 290 L210 372 L190 384 L300 566 L290 470 Z", SUIT, SUIT_S, "M190 380 L240 392 L300 540 V570 Z", 10) + line("M190 470 C206 476 226 476 240 470"))
+      + shape("M276 304 H326 L336 334 L322 350 C338 410 352 470 366 536 L312 612 L254 550 C266 480 274 410 284 350 L268 334 Z", "#e0251f", "#a01217", "M266 338 H338 L322 364 L284 358 Z M326 350 C330 440 330 500 312 614 L372 560 V350 Z")
+      + line("M284 350 H322", 8))
+
+
+def tribun(mood: str) -> str:
+    skin, skin_s = ("#ef8a63", "#c4553a") if mood == "furieux" else (SKIN, SKIN_S)
+    s = both(shape("M202 150 C176 132 162 152 170 178 C176 200 194 208 208 200 Z", skin, skin_s, "M196 150 H216 V206 H190 Z", 10) + line("M184 164 C190 170 192 178 188 186", 6))
+    s += shape("M204 118 C198 170 196 210 214 246 C230 304 262 326 300 326 C338 326 370 304 386 246 C404 210 402 170 396 118 C380 80 220 80 204 118 Z", skin, skin_s,
+               "M400 110 C376 190 384 230 340 276 C300 318 250 306 214 262 L240 340 H410 Z M200 100 H400 V128 C340 114 260 114 204 134 Z")
+    s += shape("M242 230 C262 218 338 218 358 230 C368 270 346 306 300 308 C254 306 232 270 242 230 Z", "#6b0f16", w=9) + flat("M258 292 C272 268 328 268 342 292 C320 306 280 306 258 292 Z", "#e8585a")
+    if mood != "touche":
+        s += shape("M246 236 C276 228 324 228 354 236 L350 258 C320 252 280 252 250 258 Z", WHITE, w=6)
+        s += both(shape("M228 162 C230 138 280 138 288 158 C290 186 278 198 258 198 C240 198 228 184 228 162 Z", WHITE, WHITE_S, "M224 134 H292 V162 C270 152 250 154 224 166 Z", 7))
+        r = 6 if mood == "furieux" else 9
+        s += dot(263, 174, r) + dot(337, 174, r)
+        s += both(shape("M212 122 C234 112 270 124 294 148 L286 166 C262 150 236 142 216 146 Z", HAIR, w=7) + line("M292 134 C296 140 296 146 294 150", 5))
+    else:
+        s += both(crossed(256, 172) + shape("M212 132 C230 108 262 102 286 112 L284 130 C262 124 238 130 220 148 Z", HAIR, w=7))
+    s += shape("M300 208 C284 196 252 202 232 218 C214 232 190 232 184 212 C180 200 192 194 198 202 C186 180 162 192 166 216 C172 248 216 256 246 240 C268 232 288 236 300 228 C312 236 332 232 354 240 C384 256 428 248 434 216 C438 192 414 180 402 202 C408 194 420 200 416 212 C410 232 386 232 368 218 C348 202 316 196 300 208 Z",
+               HAIR, HAIR_S, "M160 226 C220 250 260 220 300 222 C340 220 380 250 440 226 V262 H160 Z", 8)
+    s += shape("M288 160 C286 176 258 182 258 202 C260 216 280 222 300 222 C320 222 340 216 342 202 C342 182 314 176 312 160", skin, skin_s, "M346 176 C336 204 300 212 262 200 L270 230 H350 Z", 9) + flat("M274 192 C278 184 288 184 290 188 C286 194 280 198 274 198 Z", "#ffdcbd")
+    s += shape("M198 146 C172 116 182 70 214 62 C226 34 268 26 290 42 C316 22 362 30 372 56 C408 60 426 104 402 146 C396 128 388 116 374 112 C360 122 338 118 330 106 C312 122 284 120 274 106 C258 122 236 122 226 114 C212 118 204 130 198 146 Z", HAIR, HAIR_S,
+               "M180 100 C220 110 230 84 262 92 C290 104 300 84 330 88 C360 100 380 90 420 110 V160 H180 Z", 10)
+    s += flat("M228 66 C240 52 262 50 272 56 C256 58 242 64 232 76 Z", "#7a5b50") + flat("M318 48 C334 42 350 46 356 54 C344 52 330 52 320 56 Z", "#7a5b50")
+    return group("rotate(-5 300 280) translate(0 4)", s) + {"neutre": "", "touche": stars(), "furieux": steam()}[mood]
+
+
+for m in ("neutre", "touche", "furieux"):
+    layer(f"tribun_{m}", tribun(m))
+layer("tribun_accessoire", group("rotate(-13 300 14)", f'<ellipse cx="300" cy="14" rx="96" ry="24" fill="none" stroke="{K}" stroke-width="30"/><ellipse cx="300" cy="14" rx="96" ry="24" fill="none" stroke="#c98d10" stroke-width="12"/>'
+      + line("M204 12 A96 24 0 0 1 396 12", 12, "#ffd21f") + line("M212 22 A96 24 0 0 0 388 22", 6, "#ffd21f")))
+
+# ---------------------------------------------------------------- La Guetteuse
+COAT, COAT_S, HAT, HAT_S, AUB, AUB_S = "#2aa08d", "#17695f", "#3b4688", "#262d5e", "#a8482a", "#73291a"
+GS, GS_S = "#f4c39c", "#d28f63"
+boot = shape("M236 690 L232 716 C204 720 186 730 184 742 C184 748 190 750 198 750 H282 C290 750 288 716 286 690 Z", "#5a3320", "#38200f", "M180 738 H292 V756 H180 Z", 10)
+layer("guetteuse_corps", both(boot)
+      + shape("M262 262 C230 270 214 288 208 330 C190 440 160 560 128 668 C124 690 134 700 154 704 C250 724 350 724 446 704 C466 700 476 690 472 668 C440 560 410 440 392 330 C386 288 370 270 338 262 Z", COAT, COAT_S,
+              "M120 660 C230 700 370 700 480 650 V730 H120 Z M400 330 C396 460 420 580 416 720 H490 C470 560 440 440 400 330 Z M208 340 C214 440 196 560 172 640 L200 650 C222 560 230 450 228 340 Z")
+      + line("M300 330 C304 460 304 590 300 716", 9) + "".join(dot(324, y, 13) + dot(324, y, 7, "#ffd21f") for y in (400, 480, 560, 640))
+      + shape("M226 300 C176 330 150 400 146 474 L196 488 C206 440 222 410 240 386 Z", COAT, COAT_S, "M140 440 C176 460 200 450 214 420 L200 500 H140 Z")
+      + shape("M142 462 L200 478 L195 506 L138 490 Z", "#ffd21f", "#c98d10", "M136 482 L200 498 V512 H136 Z", 9)
+      + shape("M146 500 C136 520 142 546 158 552 C176 558 194 548 196 512 Z", GS, GS_S, "M140 534 C160 540 180 536 200 520 V560 H140 Z", 9)
+      + shape("M226 262 C250 300 350 300 374 262 L392 306 C350 346 250 346 208 306 Z", "#f08a24", "#b85a10", "M206 304 C250 330 350 330 394 300 V350 H206 Z")
+      + shape("M352 318 L392 316 L408 400 L380 388 L360 408 Z", "#f08a24", "#b85a10", "M376 316 L392 316 L410 404 L384 390 Z", 9))
+
+
+def guetteuse(mood: str) -> str:
+    s = shape("M206 100 C186 160 178 226 196 278 C230 292 260 286 270 270 H334 C346 288 380 292 408 276 C424 220 414 160 394 100 Z", AUB, AUB_S, "M190 236 C230 262 380 262 416 226 V300 H190 Z M380 100 C396 170 396 220 384 290 H430 V100 Z")
+    s += shape("M222 112 C214 176 226 236 258 262 C284 280 318 280 342 262 C374 236 386 176 378 112 Z", GS, GS_S, "M210 104 H390 V140 C330 124 270 126 218 146 Z M384 130 C366 200 360 236 316 262 C290 270 270 266 252 254 L280 296 H400 Z", 10)
+    if mood == "touche":
+        s += both(crossed(262, 176)) + shape("M282 238 C284 224 322 224 324 238 C326 262 314 270 303 270 C292 270 280 262 282 238 Z", "#6b0f16", w=8)
+    else:
+        s += both(shape("M232 172 C232 144 288 142 292 170 C294 196 280 208 262 208 C244 208 232 196 232 172 Z", WHITE, WHITE_S, "M226 140 H296 V166 C274 158 250 158 226 170 Z", 7) + line("M236 160 L220 150 M242 150 L230 138", 6))
+        s += dot(278, 178, 9) + dot(354, 178, 9)  # regard très à droite
+        if mood == "neutre":
+            s += line("M272 246 C290 262 322 260 338 242", 8) + line("M334 238 L344 240", 6)
+        else:
+            s += both(shape("M224 140 C246 136 276 146 296 164 L290 178 C270 164 248 158 228 160 Z", AUB_S, w=6)) + shape("M264 240 C284 230 324 230 342 240 L336 262 C314 256 292 256 270 262 Z", WHITE, w=8) + line("M288 234 V258 M304 232 V256 M320 234 V258", 5)
+    s += shape("M296 160 C300 186 296 200 306 206 C324 216 352 214 362 206 C368 200 362 192 350 190 C332 184 322 176 318 160", GS, GS_S, "M300 200 C324 212 350 206 368 196 V224 H300 Z", 9)  # long nez pointu
+    s += shape("M212 98 C208 30 246 2 300 2 C354 2 392 30 388 98 Z", HAT, HAT_S, "M356 0 C368 40 366 70 360 104 H400 V0 Z", 11) + shape("M210 74 C260 90 340 90 390 74 V104 H210 Z", "#ffd21f", "#c98d10", "M350 70 H396 V110 H346 Z", 9)
+    s += shape("M130 116 C170 86 240 92 300 94 C360 92 430 86 470 116 C478 130 462 140 440 138 C350 126 250 126 160 138 C138 140 122 130 130 116 Z", HAT, HAT_S, "M120 124 C240 108 360 108 480 124 V150 H120 Z")
+    return group("rotate(3 300 280) translate(0 4)", s) + {"neutre": "", "touche": stars(), "furieux": steam()}[mood]
+
+
+for m in ("neutre", "touche", "furieux"):
+    layer(f"guetteuse_{m}", guetteuse(m))
+layer("guetteuse_accessoire", shape("M372 296 C430 320 470 296 492 244 L444 222 C430 256 410 262 378 262 C356 270 354 288 372 296 Z", COAT, COAT_S, "M360 286 C420 300 460 280 484 232 L500 250 L460 330 H360 Z")
+      + shape("M440 210 L498 236 L488 260 L430 232 Z", "#ffd21f", "#c98d10", "M432 226 L492 252 V266 L426 240 Z", 9)
+      + shape("M396 164 L460 150 L466 194 L404 202 Z", "#b0702a", "#7a4712", "M400 186 L468 176 V206 H400 Z") + shape("M456 142 L520 126 L530 206 L464 206 Z", "#e2a73a", "#a8711a", "M460 184 L532 174 V214 H460 Z")
+      + shape("M514 116 L540 110 L552 212 L526 214 Z", "#ffd21f", "#c98d10", "M520 184 L554 178 V220 H520 Z")
+      + shape("M438 226 C430 204 434 186 450 180 C462 172 486 176 494 188 C508 200 508 226 496 242 Z", GS, GS_S, "M430 218 C460 230 490 220 510 200 V250 H430 Z", 10) + line("M456 182 C454 192 456 200 462 206", 6) + line("M476 180 C474 190 476 198 482 204", 6))
+
+# ---------------------------------------------------------------- Le Sortant
+NAVY, NAVY_S, BR, BR_S = "#3667b0", "#22437a", "#8a5528", "#5d3514"
+SS, SS_S = "#f7c9a2", "#d69468"
+slim = (shape("M250 520 C244 590 238 650 236 702 L280 702 C284 650 290 600 300 552 V520 Z", "#22437a", "#152b52", "M232 520 H262 C256 600 254 650 256 710 H230 Z")
+        + shape("M238 696 C212 704 186 716 184 738 C184 748 190 750 200 750 H278 C286 750 284 712 282 696 Z", "#3a2015", "#1d0f08", "M180 736 H290 V756 H180 Z", 10) + flat("M204 720 q12 -9 26 -8 q-8 8 -20 11 Z", "#fff"))
+layer("sortant_corps",
+      shape("M218 300 C176 340 150 384 146 420 C146 440 190 480 226 502 L244 466 C222 450 206 434 204 420 C212 400 228 384 244 372 Z", NAVY, NAVY_S, "M140 420 C170 440 200 470 230 480 V510 H140 Z")
+      + both(slim)
+      + shape("M382 300 C424 350 440 420 438 492 L390 496 C388 440 376 400 352 372 Z", NAVY, NAVY_S, "M404 330 C420 400 418 440 414 500 H450 V330 Z")
+      + shape("M300 262 C262 262 230 272 214 300 C206 340 232 400 236 440 C234 480 226 520 220 556 C250 574 350 574 380 556 C374 520 366 480 364 440 C368 400 394 340 386 300 C370 272 338 262 300 262 Z", NAVY, NAVY_S,
+              "M380 290 C350 380 346 470 356 580 H400 V290 Z M214 530 C260 552 340 552 390 526 V590 H214 Z")
+      + shape("M262 262 L300 420 L338 262 Z", WHITE, w=8) + shape("M286 298 H314 L320 318 L310 330 L322 396 L300 424 L278 396 L290 330 L280 318 Z", "#58c0ee", "#2a86b8", "M306 298 H322 V400 L300 426 Z", 8)
+      + both(shape("M264 256 L218 284 L246 350 L232 360 L300 478 L294 410 Z", NAVY, NAVY_S, "M230 356 L262 366 L300 450 V480 Z", 9)) + dot(300, 500, 7)
+      + shape("M208 470 C222 460 246 466 250 480 C254 498 238 512 222 508 C208 504 200 482 208 470 Z", SS, SS_S, "M204 494 H256 V514 H204 Z", 9))
+
+
+def sortant(mood: str) -> str:
+    s = shape("M270 236 V282 C280 300 320 300 330 282 V236 Z", SS, SS_S, "M264 230 H336 V276 C310 286 290 284 270 270 Z", 9)
+    s += both(shape("M228 156 C206 142 198 162 204 184 C210 202 222 208 234 200 Z", SS, SS_S, "M222 150 H240 V206 H218 Z", 9))
+    s += shape("M230 96 C222 160 228 214 254 248 C276 274 324 274 346 248 C372 214 378 160 370 96 Z", SS, SS_S, "M376 100 C360 190 356 226 312 256 C290 262 272 256 258 246 L284 290 H396 Z M224 90 H376 V122 C330 108 270 110 226 128 Z", 10)
+    if mood == "touche":
+        s += both(shape("M238 168 C238 138 290 138 292 166 C292 196 280 206 264 206 C248 206 238 194 238 168 Z", WHITE, w=7) + dot(266, 172, 5) + line("M240 122 C252 110 270 108 284 114", 9))
+        s += shape("M284 238 C286 224 318 224 320 238 C322 262 312 266 302 266 C292 266 282 262 284 238 Z", "#6b0f16", w=8)
+    elif mood == "furieux":
+        s += both(shape("M242 166 C242 146 288 144 292 166 C292 186 282 194 266 194 C252 194 242 184 242 166 Z", WHITE, WHITE_S, "M236 140 H296 V166 H236 Z", 7) + dot(272, 174, 6) + shape("M234 132 C254 130 278 142 296 158 L290 172 C274 158 254 150 236 152 Z", BR_S, w=6))
+        s += shape("M262 230 C282 222 322 222 340 230 L334 256 C312 250 290 250 268 256 Z", WHITE, w=8) + line("M286 226 V252 M302 224 V250 M318 226 V252", 5)
+    else:
+        s += both(shape("M242 170 C242 150 288 148 292 168 C292 188 282 196 266 196 C252 196 242 188 242 170 Z", WHITE, w=7) + shape("M238 168 C240 146 290 142 296 166 C276 160 256 162 238 168 Z", SS_S, w=7))  # paupières mi-closes
+        s += dot(272, 178, 8) + dot(332, 178, 8) + line("M236 142 C252 132 274 132 288 140", 10) + line("M312 130 C330 116 352 118 366 130", 10)
+        s += line("M268 240 C294 254 326 246 346 224", 9) + line("M340 218 L354 226", 7) + flat("M296 246 C312 246 328 240 340 230 L334 244 C322 250 308 252 296 246 Z", "#fff")
+    s += shape("M294 158 C292 180 280 196 284 210 C290 220 316 222 324 212 C332 200 316 180 314 158", SS, SS_S, "M280 206 C300 214 318 208 330 196 V228 H280 Z", 9)
+    s += shape("M226 138 C206 86 224 40 276 38 C300 8 380 8 398 52 C402 66 392 76 380 78 C388 96 384 120 374 136 C368 112 360 98 348 90 C318 104 280 98 262 88 C244 100 234 114 226 138 Z", BR, BR_S,
+               "M216 110 C240 70 270 76 290 74 C330 78 360 66 400 50 V84 L376 140 L348 92 L262 90 L226 142 Z", 10) + flat("M290 40 C312 26 346 26 362 36 C338 36 314 42 298 52 Z", "#c98a4e")
+    return group("rotate(-2 300 280) translate(0 2)", s) + {"neutre": "", "touche": stars(), "furieux": steam()}[mood]
+
+
+for m in ("neutre", "touche", "furieux"):
+    layer(f"sortant_{m}", sortant(m))
+layer("sortant_accessoire", line("M386 556 V536 C386 520 394 514 408 514 H430 C444 514 452 520 452 536 V556", 24) + line("M386 556 V536 C386 520 394 514 408 514 H430 C444 514 452 520 452 536 V556", 8, "#7c3f18")
+      + shape("M324 552 H510 C522 552 526 558 526 570 V676 C526 690 520 694 510 694 H324 C314 694 308 690 308 676 V570 C308 558 314 552 324 552 Z", "#c97434", "#8f4a19", "M304 652 H530 V700 H304 Z")
+      + shape("M344 552 H370 V694 H344 Z", "#7c3f18", w=8) + shape("M464 552 H490 V694 H464 Z", "#7c3f18", w=8) + shape("M400 590 H434 V620 H400 Z", "#ffd21f", w=7)
+      + shape("M392 494 L436 490 C446 508 444 530 430 536 C414 542 398 536 392 520 Z", SS, SS_S, "M388 520 H450 V546 H388 Z", 9) + shape("M386 474 L440 470 L442 494 L388 498 Z", WHITE, WHITE_S, "M386 488 H444 V500 H386 Z", 8))
+
+# ---------------------------------------------------------------- Objets, taches, effets
+CREAM, CREAM_S = "#f6e7c1", "#cfae74"
+wheat = lambda x, y, k: group(f"translate({x} {y}) scale({k})", line("M0 60 V-50 M0 -20 L-22 -42 M0 -20 L22 -42 M0 12 L-24 -10 M0 12 L24 -10 M0 42 L-24 20 M0 42 L24 20", 11, "#b0702a"))
+save("tomate", 160, 160, shape("M80 40 C104 18 150 34 150 86 C150 130 118 150 80 150 C42 150 10 130 10 86 C10 34 56 18 80 40 Z", "#ea3323", "#a81613", "M6 96 C50 136 120 128 146 60 L170 160 H6 Z")
+     + shape("M80 46 C64 44 46 50 36 60 C38 44 48 34 62 32 C52 24 50 18 46 12 C62 12 72 18 78 28 L82 8 L94 12 C90 20 88 26 90 30 C100 22 112 20 122 24 C114 28 108 34 106 38 C118 42 124 52 124 64 C112 52 96 46 80 46 Z", "#5cb531", "#2f7a1b", "M80 36 H130 V70 H80 Z", 7) + flat("M28 84 C28 68 36 60 46 58 C40 68 38 78 38 90 Z", "#ffb09c"))
+save("farine", 160, 160, shape("M28 40 C36 60 18 100 16 134 C16 146 24 150 34 150 H126 C136 150 144 146 144 134 C142 100 124 60 132 40 Z", CREAM, CREAM_S, "M108 36 C104 80 116 110 108 156 H150 V36 Z M10 132 H150 V160 H10 Z")
+     + shape("M26 42 C16 30 24 12 40 18 C46 4 68 4 76 14 C88 2 110 4 116 18 C134 10 144 30 134 42 C100 52 60 52 26 42 Z", WHITE, WHITE_S, "M20 34 C60 44 100 44 142 32 V60 H20 Z", 9) + wheat(74, 98, 0.62))
+save("assiette", 160, 160, shape("M80 10 A70 70 0 1 1 79.9 10 Z", WHITE, WHITE_S, "M20 116 C70 140 130 110 146 40 L170 160 H10 Z") + shape("M80 38 A42 42 0 1 1 79.9 38 Z", "#e9f1fb", "#b8c6de", "M44 58 C70 40 100 44 116 58 L110 30 H50 Z", 6)
+     + "".join(group(f"rotate({a} 80 80)", flat("M80 18 L87 25 L80 32 L73 25 Z", "#2f78d0")) for a in range(0, 360, 45)))
+blot = "M108 34 C120 8 146 16 142 46 C168 24 194 42 174 70 C208 68 214 98 182 108 C212 126 196 154 168 144 C176 176 146 190 130 164 C124 204 92 204 92 166 C70 190 42 172 58 146 C24 156 10 126 42 112 C10 96 24 62 56 74 C40 42 74 24 94 50 Z"
+drops = lambda c: "".join(shape(f"M{x} {y-r} A{r} {r} 0 1 1 {x-.1} {y-r} Z", c, w=7) for x, y, r in ((198, 40, 10), (22, 186, 11), (200, 190, 8)))
+save("tache_tomate", 220, 220, shape(blot, "#ea3323", "#a81613", "M20 130 C80 160 160 150 200 100 V210 H20 Z", 9) + drops("#ea3323") + "".join(f'<ellipse cx="{x}" cy="{y}" rx="6" ry="9" fill="#ffd21f"/>' for x, y in ((88, 92), (128, 82), (112, 126), (148, 114))))
+save("tache_farine", 220, 220, shape(blot, "#fffdf6", "#d8cdb4", "M20 130 C80 160 160 150 200 100 V210 H20 Z", 9) + drops("#fffdf6"))
+save("tache_assiette", 220, 220, "".join(shape(d, WHITE, WHITE_S, s, 8) for d, s in (("M104 98 L52 70 L74 32 L108 26 Z", "M92 20 H112 V104 Z"), ("M120 96 L126 24 L172 48 L184 78 Z", "M160 40 L190 80 L120 100 Z"), ("M128 114 L196 104 L190 146 L160 168 Z", "M196 130 L160 172 L140 130 Z"),
+     ("M108 122 L126 192 L84 194 L58 168 Z", "M126 196 L108 122 L112 200 Z"), ("M94 110 L36 152 L22 118 L36 88 Z", "M20 128 L94 112 L36 156 Z"))) )
+save("nuage", 260, 260, shape("M62 96 C54 44 110 24 136 54 C170 22 224 48 210 94 C250 106 250 164 208 170 C208 220 146 236 124 204 C88 238 36 212 48 168 C8 154 18 100 62 96 Z", "#fffdf6", "#d8cdb4", "M10 160 C90 190 180 180 250 110 V250 H10 Z", 10))
+save("bombe_farine", 260, 300, shape("M54 100 C30 150 22 220 40 262 C60 296 200 296 220 262 C238 220 230 150 206 100 Z", CREAM, CREAM_S, "M176 90 C190 160 196 220 170 300 H250 V90 Z M20 254 H240 V304 H20 Z")
+     + shape("M50 96 C30 60 56 34 84 48 C94 16 140 14 152 40 C176 20 214 36 206 66 C220 76 216 92 208 98 C160 114 100 114 50 96 Z", WHITE, WHITE_S, "M40 76 C100 96 170 94 222 70 V120 H40 Z") + shape("M52 92 C100 110 160 110 208 92 L206 118 C160 134 100 134 54 118 Z", "#e0251f", "#a01217", "M160 90 H214 V130 H150 Z", 9) + wheat(126, 204, 1.0))
+CROSS = "M20 20 L60 60 M140 20 L100 60 M20 140 L60 100 M140 140 L100 100"
+save("hitmarker", 160, 160, line(CROSS, 28) + line(CROSS, 13, "#ffd21f"))
+
+# ---------------------------------------------------------------- Roue de fête foraine et décor
+rng = random.Random(3)
+wood, wood_s, grain = "#b57f27", "#8a5b12", "#704809"
+planks = f'<rect width="1000" height="1000" fill="{wood}"/>'
+for i in range(7):
+    x = 10 + i * 142
+    planks += f'<rect x="{x + 104}" width="38" height="1000" fill="{wood_s}"/>'
+    for _ in range(5):
+        a, y, h = x + rng.randint(18, 90), rng.randint(20, 800), rng.randint(90, 230)
+        planks += line(f"M{a} {y} C{a+14} {y+h/3:.0f} {a-12} {y+2*h/3:.0f} {a+4} {y+h}", 6, grain)
+    planks += line(f"M{x} -10 C{x+9} 350 {x-9} 650 {x+4} 1010", 12)
+nails = "".join(f'<circle cx="{x}" cy="{y}" r="15" fill="#aab3c6" stroke="{K}" stroke-width="8"/>' for x, y in ((190, 260), (810, 260), (190, 740), (810, 740), (500, 70), (500, 930)))
+save("roue", 1000, 1000, f'<clipPath id="roue"><circle cx="500" cy="500" r="484"/></clipPath><g clip-path="url(#roue)">{planks}</g><circle cx="500" cy="500" r="470" fill="none" stroke="{wood_s}" stroke-width="22"/><circle cx="500" cy="500" r="484" fill="none" stroke="{K}" stroke-width="20"/><circle cx="500" cy="500" r="456" fill="none" stroke="{K}" stroke-width="8"/>{nails}')
+
+curtain = ""
+for i, x in enumerate((0, 130, 260, 390)):  # rideau gauche, qui dépasse de peu sur l'écran
+    curtain += shape(f"M{x} -20 H{x+170} C{x+150} 600 {x+190 - i*6} 1100 {x+150 - i*4} 1560 C{x+110} 1590 {x+40} 1590 {x} 1560 Z", "#a3202c", "#6d0f1b", f"M{x+100} -20 H{x+200} V1600 H{x+90} C{x+130} 1000 {x+80} 500 {x+100} -20 Z", 12)
+floor = "".join(line(f"M{1000 + (x - 1000) * 0.6:.0f} 1540 L{1000 + (x - 1000) * 1.7:.0f} 2800", 8, "#3a1721") for x in range(-300, 2400, 180))
+save("decor", 2000, 2800, '<rect width="2000" height="2800" fill="#1c1826"/>' + flat("M820 0 H1180 L1560 1540 H440 Z", "#2a2438") + flat("M900 0 H1100 L1370 1540 H630 Z", "#39314a")
+     + f'<rect y="1540" width="2000" height="1260" fill="#5c2634"/>' + floor + flat("M0 1540 H2000 V1580 H0 Z", "#3f1823") + line("M0 1540 H2000", 14)
+     + curtain + group("translate(2000 0) scale(-1 1)", curtain)
+     + '<ellipse cx="1000" cy="1640" rx="430" ry="46" fill="#34121c"/>' + shape("M-20 1800 H2020 V1852 H-20 Z", "#e0251f", "#a01217", "M-20 1830 H2020 V1860 H-20 Z", 12))
 print("Images écrites dans", OUT)

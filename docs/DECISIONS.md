@@ -13,3 +13,6 @@
 | 2026-12-29 | Une réplique ne se répète pas deux fois de suite | Même règle que pour les sons ; le bruitage et le gag restent |
 | 2026-12-29 | La bombe attend la fin du délai entre répliques | « Explosion ! » doit toujours s'afficher sans violer le délai |
 | 2026-12-29 | Dépôt GitHub créé par Bilal et poussé, malgré l'interdit de CLAUDE.md | Demande explicite de Bilal pour cette session |
+| 2026-12-29 | Style BD franco-belge vectoriel, façon jeux Flash d'Uzinagaz : gros contour, aplats, une ombre nette | Choix de Bilal, qui a rejeté le cartoon de la v1 (branche `v1-cartoon`) et un essai par générateur d'images |
+| 2026-12-29 | Roue en planches dans le décor, personnage libre devant | Clin d'œil à la référence, sans personne attaché ni sang |
+| 2026-12-29 | Les bras levés comptent comme le corps | Toucher un poing dessiné ne doit pas afficher « Raté » |

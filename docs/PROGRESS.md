@@ -2,7 +2,7 @@
 
 Étape en cours : aucune. Démo 1 terminée, voir `docs/DEMO.md`.
 
-Fait : étapes A à E de `docs/PROMPT_SESSION_1.md`.
+Fait : étapes A à E de `docs/PROMPT_SESSION_1.md`, puis tous les dessins refaits en BD franco-belge (`art/make_svg.py`). L'ancien style est sur la branche `v1-cartoon`.
 
 Reste (décision de Bilal) : régler le lancer à la main, écouter les bruitages, enregistrer les répliques, tester sur Android avec 5 amis avant d'ajouter du contenu.
 

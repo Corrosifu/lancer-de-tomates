@@ -30,7 +30,7 @@ func _ready() -> void:
 	title_best.text = "Meilleur score : %d" % save.best
 	title_best.visible = save.best > 0
 	end.hide()
-	_pose(0.8)
+	_pose(0.74)
 	game.bring_on(game.characters.slice(0, 3))
 	print("BOOT_OK")  # exigé par tools/verify.sh
 

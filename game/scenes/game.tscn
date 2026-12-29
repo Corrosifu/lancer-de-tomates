@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/game.gd" id="game"]
 [ext_resource type="Resource" path="res://data/tuning.tres" id="tuning"]
 [ext_resource type="Texture2D" path="res://art/decor.svg" id="decor"]
+[ext_resource type="Texture2D" path="res://art/roue.svg" id="wheel"]
 [ext_resource type="Texture2D" path="res://art/hitmarker.svg" id="hitmarker"]
 [ext_resource type="Texture2D" path="res://art/bombe_farine.svg" id="bomb"]
 [ext_resource type="AudioStream" path="res://audio/lancer.wav" id="throw"]
@@ -26,6 +27,11 @@ explosion_sound = ExtResource("explosion")
 [node name="Decor" type="Sprite2D" parent="World/Stage"]
 position = Vector2(540, 960)
 texture = ExtResource("decor")
+
+[node name="Wheel" type="Sprite2D" parent="World/Stage"]
+position = Vector2(540, 760)
+scale = Vector2(0.94, 0.94)
+texture = ExtResource("wheel")
 
 [node name="Cast" type="Node2D" parent="World/Stage"]
 

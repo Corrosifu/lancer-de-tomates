@@ -101,6 +101,14 @@ func on_screen() -> Array[StringName]:
 	return ids
 
 
+func discoverable() -> Array[String]:
+	var character_ids: Array[StringName] = []
+	var object_ids: Array[StringName] = []
+	character_ids.assign(characters.map(func(c: CharacterData) -> StringName: return c.id))
+	object_ids.assign(projectiles.map(func(p: ProjectileData) -> StringName: return p.id))
+	return reactions.discoverable(character_ids, object_ids)
+
+
 func bring_on(group: Array) -> void:
 	for character: Character in cast.get_children():
 		character.leave()
@@ -158,6 +166,7 @@ func _process(delta: float) -> void:
 func _finish() -> void:
 	playing = false
 	hud.hide()
+	bubble.hide()
 	held.hide()
 	finished.emit(score, discovered)
 

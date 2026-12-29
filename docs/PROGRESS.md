@@ -1,6 +1,12 @@
 # Avancement
 
-Étape en cours : C (personnages).
+Étape en cours : aucune. Démo 1 terminée, voir `docs/DEMO.md`.
 
-Fait : A et B, testées.
-Reste : C, D, E.
+Fait : étapes A à E de `docs/PROMPT_SESSION_1.md`.
+
+Reste (décision de Bilal) : régler le lancer à la main, écouter les bruitages, enregistrer les répliques, tester sur Android avec 5 amis avant d'ajouter du contenu.
+
+Problèmes :
+- L'étiquette git `kit` existe seulement dans la copie de travail de la session 1 : GitHub l'a refusée. Pour que `verify.sh` contrôle l'intégrité ailleurs : `git tag kit 6dcb6b5`.
+- Captures : `bash tools/shot.sh .cache/x.png 1 res://test/capture.tscn impact` (ou `duo`, `bombe`, `nuage`, `partie`).
+- Avant un export, exclure `test/` et `addons/gut/`.

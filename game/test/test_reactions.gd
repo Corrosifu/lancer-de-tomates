@@ -78,4 +78,5 @@ func test_max_combo_drops_flour_bomb() -> void:
 	assert_true(game.bubble.visible)
 	assert_eq(game.bubble.text.text, "Explosion !")
 	assert_true(game.bubble.banner.visible)
-	assert_ne(actor(&"sortant").visual.modulate, Color.WHITE, "tout le monde est blanc")
+	var material: ShaderMaterial = actor(&"sortant").visual.material
+	assert_gt(float(material.get_shader_parameter(&"flour")), 0.9, "tout le monde est blanc")

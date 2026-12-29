@@ -106,8 +106,8 @@ func take_hit(object: ProjectileData, point: Vector2) -> void:
 ## Bombe de farine : tout blanc pendant un moment.
 func whiten() -> void:
 	_show_hit_face()
-	visual.modulate = Color(3.2, 3.1, 2.9)
-	create_tween().tween_property(visual, ^"modulate", Color.WHITE, 2.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	var tween := create_tween()
+	tween.tween_property(visual.material, ^"shader_parameter/flour", 0.0, 2.5).from(1.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 
 
 func watch(threat_x: float) -> void:

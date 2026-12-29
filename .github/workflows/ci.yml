@@ -1,0 +1,17 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 4.7.2
+        run: |
+          mkdir -p ~/.local/bin && cd "$RUNNER_TEMP"
+          curl -fsSLo godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  godot.zip" | sha512sum -c
+          unzip -q godot.zip && install -m755 Godot_v4.7.2-stable_linux.x86_64 ~/.local/bin/godot
+      - run: bash tools/verify.sh

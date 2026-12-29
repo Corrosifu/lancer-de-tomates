@@ -1,0 +1,23 @@
+.godot/
+.cache/
+builds/
+.env
+secrets/
+*.keystore
+*.jks
+.claude/settings.local.json
+__pycache__/
+# Fichiers fantômes que la sandbox de Claude Code fait apparaître
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.mcp.json
+/.profile
+/.ripgreprc
+/.vscode
+/.zprofile
+/.zshrc
+/.claude/agents
+/.claude/commands

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(bash tools/verify.sh *)",
+      "Bash(bash tools/shot.sh *)",
+      "Bash(python3 tools/build_lines.py *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "mcp__plugin_context7_context7__*"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git remote add *)",
+      "Read(/.env)",
+      "Read(/secrets/**)",
+      "Read(**/*.keystore)",
+      "Read(**/*.jks)",
+      "Read(**/export_credentials.cfg)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  }
+}

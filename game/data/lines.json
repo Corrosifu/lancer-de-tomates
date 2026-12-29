@@ -1,0 +1,142 @@
+[
+ {
+  "id": "tribun_01",
+  "personnage": "tribun",
+  "texte": "Ma personne est sacrée",
+  "declencheur": "objet:tomate",
+  "inventee": false
+ },
+ {
+  "id": "tribun_02",
+  "personnage": "tribun",
+  "texte": "Moi, moi, moi... Mais qui elle est celle-là ?",
+  "declencheur": "duo:guetteuse",
+  "inventee": false
+ },
+ {
+  "id": "guetteuse_01",
+  "personnage": "guetteuse",
+  "texte": "Regardez, ils sont là",
+  "declencheur": "impact",
+  "inventee": false
+ },
+ {
+  "id": "guetteuse_02",
+  "personnage": "guetteuse",
+  "texte": "Euh… nique ta [BIP]",
+  "declencheur": "rare",
+  "inventee": true
+ },
+ {
+  "id": "sortant_01",
+  "personnage": "sortant",
+  "texte": "C'est de la poudre de perlimpinpin",
+  "declencheur": "objet:farine",
+  "inventee": false
+ },
+ {
+  "id": "javel_01",
+  "personnage": "javel",
+  "texte": "On désinfecte à la javel diluée",
+  "declencheur": "impact",
+  "inventee": false
+ },
+ {
+  "id": "javel_02",
+  "personnage": "javel",
+  "texte": "QUI a marché sur mon sol mouillé ?!",
+  "declencheur": "objet:tomate",
+  "inventee": true
+ },
+ {
+  "id": "javel_03",
+  "personnage": "javel",
+  "texte": "À la broyeuse !",
+  "declencheur": "special",
+  "inventee": false
+ },
+ {
+  "id": "javel_04",
+  "personnage": "javel",
+  "texte": "Je vais voter pour moi",
+  "declencheur": "victoire",
+  "inventee": false
+ },
+ {
+  "id": "javel_05",
+  "personnage": "javel",
+  "texte": "Il faut partir maintenant",
+  "declencheur": "fin_partie",
+  "inventee": false
+ },
+ {
+  "id": "baptiseur_01",
+  "personnage": "baptiseur",
+  "texte": "Corinne !",
+  "declencheur": "impact",
+  "inventee": true
+ },
+ {
+  "id": "colosse_01",
+  "personnage": "colosse",
+  "texte": "Je vous le dis, les yeux dans les yeux",
+  "declencheur": "special",
+  "inventee": false
+ },
+ {
+  "id": "adjudant_01",
+  "personnage": "adjudant",
+  "texte": "J'ai trois priorités : rétablir l'ordre, rétablir l'ordre, rétablir l'ordre",
+  "declencheur": "impact",
+  "inventee": false
+ },
+ {
+  "id": "premier_01",
+  "personnage": "premier",
+  "texte": "Tu casses, tu répares",
+  "declencheur": "objet:assiette",
+  "inventee": false
+ },
+ {
+  "id": "premier_02",
+  "personnage": "premier",
+  "texte": "Tu salis, tu nettoies",
+  "declencheur": "objet:tomate",
+  "inventee": false
+ },
+ {
+  "id": "lyrique_01",
+  "personnage": "lyrique",
+  "texte": "Rendez-nous la statue de la Liberté",
+  "declencheur": "special",
+  "inventee": false
+ },
+ {
+  "id": "lyrique_02",
+  "personnage": "lyrique",
+  "texte": "Vive la Fraaaance !",
+  "declencheur": "victoire",
+  "inventee": false
+ },
+ {
+  "id": "lyrique_03",
+  "personnage": "lyrique",
+  "texte": "On ne va pas refaire la Nupes, là",
+  "declencheur": "duo:tribun",
+  "inventee": false
+ },
+ {
+  "id": "arbitre_01",
+  "personnage": "arbitre",
+  "texte": "Il y en a un qui va se faire mal",
+  "declencheur": "duo:premier+adjudant",
+  "inventee": false
+ },
+ {
+  "id": "foule_01",
+  "personnage": "foule",
+  "texte": "Explosion !",
+  "declencheur": "combo_max",
+  "inventee": true
+ }
+]

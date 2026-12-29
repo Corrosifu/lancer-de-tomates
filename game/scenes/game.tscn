@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="game"]
+[ext_resource type="Resource" path="res://data/tuning.tres" id="tuning"]
+[ext_resource type="Texture2D" path="res://art/decor.svg" id="decor"]
+[ext_resource type="Texture2D" path="res://art/hitmarker.svg" id="hitmarker"]
+[ext_resource type="Texture2D" path="res://art/bombe_farine.svg" id="bomb"]
+[ext_resource type="AudioStream" path="res://audio/lancer.wav" id="throw"]
+[ext_resource type="AudioStream" path="res://audio/combo.wav" id="combo"]
+[ext_resource type="AudioStream" path="res://audio/explosion.wav" id="explosion"]
+[ext_resource type="PackedScene" path="res://scenes/bubble.tscn" id="bubble"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("game")
+tuning = ExtResource("tuning")
+hitmarker = ExtResource("hitmarker")
+bomb_texture = ExtResource("bomb")
+throw_sound = ExtResource("throw")
+combo_sound = ExtResource("combo")
+explosion_sound = ExtResource("explosion")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Stage" type="Node2D" parent="World"]
+
+[node name="Decor" type="Sprite2D" parent="World/Stage"]
+position = Vector2(540, 960)
+texture = ExtResource("decor")
+
+[node name="Cast" type="Node2D" parent="World/Stage"]
+
+[node name="Flying" type="Node2D" parent="World/Stage"]
+
+[node name="Held" type="Sprite2D" parent="World/Stage"]
+position = Vector2(540, 1475)
+scale = Vector2(1.25, 1.25)
+
+[node name="Effects" type="Node2D" parent="World/Stage"]
+
+[node name="Bubble" parent="World" instance=ExtResource("bubble")]
+
+[node name="ImpactPlayer" type="AudioStreamPlayer" parent="."]
+max_polyphony = 4
+
+[node name="FxPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+max_polyphony = 4
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Root" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="Hud/Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 50.0
+offset_top = 100.0
+offset_right = -50.0
+offset_bottom = 200.0
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Score" type="Label" parent="Hud/Root/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_type_variation = &"Chip"
+text = "0"
+horizontal_alignment = 1
+
+[node name="Time" type="Label" parent="Hud/Root/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"Chip"
+theme_override_font_sizes/font_size = 84
+text = "45"
+horizontal_alignment = 1
+
+[node name="ComboBox" type="VBoxContainer" parent="Hud/Root/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Combo" type="Label" parent="Hud/Root/Top/ComboBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Outlined"
+theme_override_font_sizes/font_size = 48
+text = "Combo x1"
+horizontal_alignment = 1
+
+[node name="ComboBar" type="ProgressBar" parent="Hud/Root/Top/ComboBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
+[node name="Objects" type="HBoxContainer" parent="Hud/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 50.0
+offset_top = -310.0
+offset_right = -50.0
+offset_bottom = -100.0
+grow_vertical = 0
+theme_override_constants/separation = 24

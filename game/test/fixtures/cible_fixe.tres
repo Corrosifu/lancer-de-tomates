@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"cible"
+display_name = "Cible"
+speed = 0.0
+bounce = 0.0

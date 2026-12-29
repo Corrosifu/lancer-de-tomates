@@ -16,3 +16,5 @@
 | 2026-12-29 | Style BD franco-belge vectoriel, façon jeux Flash d'Uzinagaz : gros contour, aplats, une ombre nette | Choix de Bilal, qui a rejeté le cartoon de la v1 (branche `v1-cartoon`) et un essai par générateur d'images |
 | 2026-12-29 | Roue en planches dans le décor, personnage libre devant | Clin d'œil à la référence, sans personne attaché ni sang |
 | 2026-12-29 | Les bras levés comptent comme le corps | Toucher un poing dessiné ne doit pas afficher « Raté » |
+
+- 29/12 : à la demande de Bilal, La Guetteuse est blonde, sans chapeau, en tailleur bleu (`art/make_svg.py`). Longue-vue et gag du regard conservés.

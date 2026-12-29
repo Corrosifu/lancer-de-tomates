@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/guetteuse_corps.svg" id="body"]
+[ext_resource type="Texture2D" path="res://art/guetteuse_neutre.svg" id="face_neutral"]
+[ext_resource type="Texture2D" path="res://art/guetteuse_touche.svg" id="face_hit"]
+[ext_resource type="Texture2D" path="res://art/guetteuse_furieux.svg" id="face_angry"]
+[ext_resource type="Texture2D" path="res://art/guetteuse_accessoire.svg" id="accessory"]
+
+[resource]
+script = ExtResource("script")
+id = &"guetteuse"
+display_name = "La Guetteuse"
+body = ExtResource("body")
+face_neutral = ExtResource("face_neutral")
+face_hit = ExtResource("face_hit")
+face_angry = ExtResource("face_angry")
+accessory = ExtResource("accessory")
+zone_head = Rect2(-105, -725, 210, 240)
+zone_body = Rect2(-125, -485, 250, 465)
+move = 1
+speed = 300.0
+pause = 0.9
+bounce = 8.0
+looks_away = true

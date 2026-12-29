@@ -2,7 +2,9 @@ class_name Bubble
 extends PanelContainer
 ## Bulle de réplique, avec le bandeau obligatoire quand la réplique est inventée.
 
-const BOTTOM := 470.0
+## Sous le score et le chrono, au-dessus des têtes si la bulle est assez courte.
+const TOP := 250.0
+const BOTTOM := 480.0
 const MARGIN := 40.0
 
 var _tween: Tween
@@ -31,4 +33,4 @@ func show_line(line: Dictionary, speaker_name: String, center_x: float, seconds:
 
 
 func _place(center_x: float) -> void:
-	position = Vector2(clampf(center_x - size.x / 2.0, MARGIN, 1080.0 - MARGIN - size.x), BOTTOM - size.y)
+	position = Vector2(clampf(center_x - size.x / 2.0, MARGIN, 1080.0 - MARGIN - size.x), maxf(BOTTOM - size.y, TOP))

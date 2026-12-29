@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/sortant_corps.svg" id="body"]
+[ext_resource type="Texture2D" path="res://art/sortant_neutre.svg" id="face_neutral"]
+[ext_resource type="Texture2D" path="res://art/sortant_touche.svg" id="face_hit"]
+[ext_resource type="Texture2D" path="res://art/sortant_furieux.svg" id="face_angry"]
+[ext_resource type="Texture2D" path="res://art/sortant_accessoire.svg" id="accessory"]
+
+[resource]
+script = ExtResource("script")
+id = &"sortant"
+display_name = "Le Sortant"
+body = ExtResource("body")
+face_neutral = ExtResource("face_neutral")
+face_hit = ExtResource("face_hit")
+face_angry = ExtResource("face_angry")
+accessory = ExtResource("accessory")
+zone_head = Rect2(-82, -690, 164, 205)
+zone_body = Rect2(-100, -485, 220, 465)
+speed = 340.0
+bounce = 10.0
+gag = 2
+gag_object = &"farine"

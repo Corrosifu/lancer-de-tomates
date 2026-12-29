@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/tribun_corps.svg" id="body"]
+[ext_resource type="Texture2D" path="res://art/tribun_neutre.svg" id="face_neutral"]
+[ext_resource type="Texture2D" path="res://art/tribun_touche.svg" id="face_hit"]
+[ext_resource type="Texture2D" path="res://art/tribun_furieux.svg" id="face_angry"]
+[ext_resource type="Texture2D" path="res://art/tribun_accessoire.svg" id="accessory"]
+
+[resource]
+script = ExtResource("script")
+id = &"tribun"
+display_name = "Le Tribun"
+body = ExtResource("body")
+face_neutral = ExtResource("face_neutral")
+face_hit = ExtResource("face_hit")
+face_angry = ExtResource("face_angry")
+accessory = ExtResource("accessory")
+sign_text = "NE PAS TOUCHER"
+zone_head = Rect2(-92, -690, 184, 200)
+zone_body = Rect2(-170, -490, 340, 470)
+move = 1
+speed = 420.0
+pause = 0.25
+bounce = 20.0
+gag = 1
+gag_object = &"tomate"

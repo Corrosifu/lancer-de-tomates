@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<clipPath id="c165"><path d="M18 92 L34 134 C60 146 100 146 126 134 L142 92 Z"/></clipPath><path d="M18 92 L34 134 C60 146 100 146 126 134 L142 92 Z" fill="#d9943c"/><g clip-path="url(#c165)"><path d="M100 90 L92 146 H150 V90 Z" fill="#9c5f1c"/><path d=" M20 122 C60 136 100 136 140 120 V150 H20 Z" fill="#9c5f1c"/></g><path d="M18 92 L34 134 C60 146 100 146 126 134 L142 92 Z" fill="none" stroke="#0d0b10" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+<path d="M44 104 L48 132" fill="none" stroke="#0d0b10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M68 104 L69 132" fill="none" stroke="#0d0b10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M92 104 L91 132" fill="none" stroke="#0d0b10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 104 L112 132" fill="none" stroke="#0d0b10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<clipPath id="c166"><path d="M12 88 C6 70 22 58 36 62 C36 40 58 32 72 40 C80 24 104 28 108 42 C126 38 140 50 136 64 C152 66 154 84 146 92 C140 102 128 100 122 94 C114 104 100 104 94 96 C86 106 70 106 64 96 C56 104 42 104 36 94 C28 102 16 98 12 88 Z"/></clipPath><path d="M12 88 C6 70 22 58 36 62 C36 40 58 32 72 40 C80 24 104 28 108 42 C126 38 140 50 136 64 C152 66 154 84 146 92 C140 102 128 100 122 94 C114 104 100 104 94 96 C86 106 70 106 64 96 C56 104 42 104 36 94 C28 102 16 98 12 88 Z" fill="#ffffff"/><g clip-path="url(#c166)"><path d="M10 84 C50 100 110 100 152 78 V110 H10 Z" fill="#c9cfe0"/></g><path d="M12 88 C6 70 22 58 36 62 C36 40 58 32 72 40 C80 24 104 28 108 42 C126 38 140 50 136 64 C152 66 154 84 146 92 C140 102 128 100 122 94 C114 104 100 104 94 96 C86 106 70 106 64 96 C56 104 42 104 36 94 C28 102 16 98 12 88 Z" fill="none" stroke="#0d0b10" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+<clipPath id="c167"><path d="M80 10 A15 15 0 1 1 79.9 10 Z"/></clipPath><path d="M80 10 A15 15 0 1 1 79.9 10 Z" fill="#e0251f"/><g clip-path="url(#c167)"><path d="M66 28 H96 V42 H66 Z" fill="#a01217"/></g><path d="M80 10 A15 15 0 1 1 79.9 10 Z" fill="none" stroke="#0d0b10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+<path d="M80 12 C82 4 90 0 98 2" fill="none" stroke="#0d0b10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>

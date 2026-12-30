@@ -23,6 +23,14 @@ func launch(object: ProjectileData, from: Vector2, to: Vector2, duration: float,
 	position = from
 
 
+## Renvoyé vers le haut par une harangue.
+func bounce(side: float) -> void:
+	var tween := create_tween().set_parallel()
+	tween.tween_property(self, ^"position", position + Vector2(side * 900.0, -500.0), 0.5)
+	tween.tween_property(self, ^"rotation", rotation + side * 3.0 * TAU, 0.5)
+	tween.chain().tween_callback(queue_free)
+
+
 func _process(delta: float) -> void:
 	_progress = minf(_progress + delta / _duration, 1.0)
 	position = _from.lerp(_to, _progress) + Vector2.UP * _arc * 4.0 * _progress * (1.0 - _progress)

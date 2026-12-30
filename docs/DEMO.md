@@ -1,5 +1,15 @@
 # Démo 1
 
+## Nouveautés du 30/12
+
+- Tarte (à la tête : aveuglé et immobile), poisson (le fait tourner), éponge (enlève les taches contre des points et calme).
+- Furieux après 3 touches, chaque personnage attaque : harangue qui repousse, double en carton, écran de fumée.
+- Pigeon : le toucher donne 5 secondes. Il lui arrive de s'oublier sur un personnage.
+- Un défi par manche, points doublés les 10 dernières secondes, public qui réagit, bruits de BD.
+- Fin de manche en une de journal, avec la photo du meilleur coup à la tête.
+
+Réglages : groupes « Attaques et effets » et « Manche » de `game/data/tuning.tres`. Défis, titres et rangs : `game/scripts/round_stats.gd`.
+
 ## Lancer la démo sous Windows
 
 1. Télécharge Godot 4.7.2 stable (version Windows, sans .NET) sur godotengine.org.

@@ -22,3 +22,5 @@ speed = 340.0
 bounce = 10.0
 gag = 2
 gag_object = &"farine"
+special = 3
+special_name = "ÉCRAN DE FUMÉE !"

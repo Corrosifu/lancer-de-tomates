@@ -23,6 +23,14 @@ const PUFF := preload("res://scenes/puff.tscn")
 @export var throw_sound: AudioStream
 @export var combo_sound: AudioStream
 @export var explosion_sound: AudioStream
+@export var special_sound: AudioStream
+@export var clock_sound: AudioStream
+@export var applause_sound: AudioStream
+@export var tick_sound: AudioStream
+@export var smoke_texture: Texture2D
+@export var pigeon_texture: Texture2D
+@export var wing_texture: Texture2D
+@export var dropping_texture: Texture2D
 
 var playing := false
 var effects_enabled := true
@@ -34,6 +42,11 @@ var projectiles: Array[Resource] = []
 var selected: ProjectileData
 var reactions: Reactions
 var discovered: Array[String] = []
+var stats := RoundStats.new()
+## Meilleur coup à la tête de la manche, en noir et blanc. Null s'il n'y en a pas.
+var photo: Image
+var bonus_time := 0.0
+var rush := false
 
 var _segments: Array[Array] = []
 var _segment := -1
@@ -41,11 +54,18 @@ var _swipe: Swipe
 var _ready_at := 0.0
 var _bomb: Sprite2D
 var _shake: Tween
+var _pigeon: Pigeon
+var _pigeon_times: Array[float] = []
+var _photo_combo := 0
+var _last_goal: Dictionary = {}
+var _last_second := 0
 
 @onready var world: Node2D = $World
 @onready var stage: Node2D = $World/Stage
 @onready var wheel: Sprite2D = $World/Stage/Wheel
+@onready var props: Node2D = $World/Stage/Props
 @onready var cast: Node2D = $World/Stage/Cast
+@onready var crowd: Crowd = $World/Stage/Crowd
 @onready var flying: Node2D = $World/Stage/Flying
 @onready var effects: Node2D = $World/Stage/Effects
 @onready var held: Sprite2D = $World/Stage/Held
@@ -53,11 +73,13 @@ var _shake: Tween
 @onready var hud: CanvasLayer = $Hud
 @onready var score_label: Label = %Score
 @onready var time_label: Label = %Time
+@onready var goal_label: Label = %Goal
 @onready var combo_label: Label = %Combo
 @onready var combo_bar: ProgressBar = %ComboBar
 @onready var object_buttons: HBoxContainer = %Objects
 @onready var impact_player: AudioStreamPlayer = $ImpactPlayer
 @onready var fx_player: AudioStreamPlayer = $FxPlayer
+@onready var event_player: AudioStreamPlayer = $EventPlayer
 
 
 func _ready() -> void:
@@ -83,7 +105,17 @@ func start() -> void:
 	_swipe = null
 	_ready_at = 0.0
 	held.position = HAND
-	for child in cast.get_children() + flying.get_children() + effects.get_children():
+	stats = RoundStats.new()
+	stats.goal = _pick_goal()
+	photo = null
+	_photo_combo = 0
+	bonus_time = 0.0
+	rush = false
+	_last_second = 0
+	_pigeon = null
+	_pigeon_times = [randf_range(8.0, 14.0), randf_range(24.0, 32.0)]
+	time_label.modulate = Color.WHITE
+	for child in props.get_children() + cast.get_children() + flying.get_children() + effects.get_children():
 		child.queue_free()
 	_bomb = null
 	_segments = _plan_round()
@@ -123,6 +155,7 @@ func bring_on(group: Array) -> void:
 		character.setup(group[i], tuning, Vector2(middle - reach, middle + reach), i < group.size() / 2.0)
 		character.position.y = FEET_Y
 		character.vanished.connect(func(at: Vector2) -> void: _puff(at + Vector2(0, -380), Color.WHITE, 26, 1.3))
+		character.special_started.connect(_on_special)
 		cast.add_child(character)
 
 
@@ -148,13 +181,25 @@ func _plan_round() -> Array[Array]:
 	return plan
 
 
+func _pick_goal() -> Dictionary:
+	var can_wash := projectiles.any(func(p: ProjectileData) -> bool: return p.effect == ProjectileData.Effect.WASH)
+	var choices := RoundStats.GOALS.filter(func(goal: Dictionary) -> bool:
+		return goal != _last_goal and (can_wash or goal.stat != &"cleaned") and (goal.stat != &"variety" or projectiles.size() >= goal.target))
+	_last_goal = choices.pick_random()
+	return _last_goal
+
+
+func time_left() -> float:
+	return maxf(tuning.round_time + bonus_time - elapsed, 0.0)
+
+
 func _process(delta: float) -> void:
 	wheel.rotation += WHEEL_SPEED * delta
 	if not playing:
 		return
 	elapsed += delta
-	var step := mini(int(elapsed / tuning.round_time * _segments.size()), _segments.size() - 1)
-	if step != _segment:
+	var step := mini(int(elapsed / (tuning.round_time + bonus_time) * _segments.size()), _segments.size() - 1)
+	if step > _segment:  # du temps gagné ne fait pas revenir le personnage précédent
 		_segment = step
 		bring_on(_segments[step])
 	if _swipe == null:
@@ -162,9 +207,79 @@ func _process(delta: float) -> void:
 	held.visible = elapsed >= _ready_at
 	for character: Character in cast.get_children():
 		character.watch(held.position.x)
-	time_label.text = str(ceili(maxf(tuning.round_time - elapsed, 0.0)))
-	if elapsed >= tuning.round_time:
+	_update_clock()
+	_update_pigeon()
+	if time_left() <= 0.0:
 		_finish()
+
+
+func _update_clock() -> void:
+	var second := ceili(time_left())
+	time_label.text = str(second)
+	if not rush and time_left() <= tuning.rush_time:
+		rush = true
+		_popup("POINTS X%d !" % tuning.rush_factor, Vector2(540, 620), 110, 1.0)
+		_play(event_player, clock_sound)
+		crowd.cheer(1.0)
+	if second != _last_second:
+		_last_second = second
+		if rush:
+			time_label.modulate = Color(1.0, 0.45, 0.4) if second % 2 == 0 else Color.WHITE
+			if second <= 5 and second > 0:
+				_play(event_player, tick_sound)
+
+
+# --- Pigeon ---
+
+func _update_pigeon() -> void:
+	if not is_instance_valid(_pigeon):
+		_pigeon = null
+		if not _pigeon_times.is_empty() and elapsed >= _pigeon_times[0]:
+			_pigeon_times.pop_front()
+			release_pigeon()
+		return
+	if _pigeon.relieved or not _pigeon.has_clock:
+		return
+	for character: Character in cast.get_children():
+		if not character.leaving and not character.hidden_by_gag and absf(character.position.x - _pigeon.position.x) < 25.0:
+			_pigeon.relieved = true
+			_drop_on(character)
+			return
+
+
+func release_pigeon() -> void:
+	_pigeon = Pigeon.new()
+	_pigeon.setup(pigeon_texture, wing_texture, randf() < 0.5)
+	effects.add_child(_pigeon)
+
+
+func _drop_on(character: Character) -> void:
+	var dropping := Sprite2D.new()
+	dropping.texture = dropping_texture
+	dropping.scale = Vector2.ONE * 0.22
+	dropping.position = _pigeon.position + Vector2(0, 60)
+	effects.add_child(dropping)
+	var tween := dropping.create_tween()
+	tween.tween_property(dropping, ^"position:y", character.position.y - 610.0, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(func() -> void:
+		dropping.queue_free()
+		if playing and is_instance_valid(character) and not character.leaving:
+			character.soil(dropping_texture, dropping.position)
+			_popup("MERCI LE PIGEON ! +%d" % _add_points(tuning.body_points), dropping.position + Vector2(0, 240), 56)
+			crowd.cheer(0.6)
+			_refresh_hud())
+
+
+func _catch_clock(point: Vector2) -> void:
+	_pigeon.startle()
+	stats.pigeons += 1
+	bonus_time += tuning.pigeon_bonus
+	_play(event_player, clock_sound)
+	_puff(point, Color(0.6, 0.66, 0.78), 12, 0.8)
+	_show_noise(["COUIC !", "FLAP FLAP !"], point, Color(0.6, 0.66, 0.78))
+	_popup("+%d SECONDES !" % int(tuning.pigeon_bonus), point + Vector2(0, 190), 84)
+	crowd.cheer(0.8)
+	_after_scoring()
 
 
 func _finish() -> void:
@@ -227,43 +342,111 @@ func _clock() -> float:
 # --- Impact ---
 
 func _on_landed(projectile: Projectile) -> void:
+	var point := projectile.position
+	if playing and not (is_instance_valid(_pigeon) and _pigeon.is_hit(point)):
+		for character: Character in cast.get_children():
+			if character.is_repelling() and character.zone_at(point) != &"":
+				_repel(projectile, character)
+				return
 	projectile.queue_free()
 	if not playing:
 		return
-	var point := projectile.position
+	if is_instance_valid(_pigeon) and _pigeon.is_hit(point):
+		_catch_clock(point)
+		return
 	for character: Character in cast.get_children():
 		var zone := character.zone_at(point)
 		if zone != &"":
 			_hit(character, zone, projectile.data, point)
 			return
-	_miss(projectile.data, point)
+	for decoy: Decoy in props.get_children():
+		if decoy.contains(point, tuning.hit_tolerance):
+			decoy.topple()
+			stats.decoys += 1
+			_miss(projectile.data, point, "C'ÉTAIT DU CARTON !")
+			return
+	_miss(projectile.data, point, "Dans le public !" if point.y > 1200.0 else "Raté")
 
 
-func _miss(object: ProjectileData, point: Vector2) -> void:
+func _repel(projectile: Projectile, character: Character) -> void:
+	stats.repelled += 1
+	projectile.bounce(1.0 if projectile.position.x > character.position.x else -1.0)
+	_show_noise(["BOÏNG !", "DZOING !"], projectile.position, Color("ffd21f"))
+	_popup("Repoussé", projectile.position + Vector2(0, 190), 52)
+
+
+func _miss(object: ProjectileData, point: Vector2, text := "Raté") -> void:
+	stats.misses += 1
 	if _bomb == null:
 		combo = 0
 	_refresh_hud()
 	_puff(point, object.color, 6, 0.6)
-	_popup("Raté", point, 52)
+	_popup(text, point, 52)
+	if point.y > 1200.0:
+		crowd.cheer(0.5)
 
 
 func _hit(character: Character, zone: StringName, object: ProjectileData, point: Vector2) -> void:
 	var points := tuning.head_points if zone == &"head" else tuning.body_points
 	combo = mini(combo + 1, tuning.combo_max)
-	score += points * combo
-	character.take_hit(object, point)
+	stats.count_hit(character.data.display_name, object.display_name, zone == &"head")
+	points = _add_points(points * combo)
+	character.take_hit(object, point, zone)
+	if object.effect == ProjectileData.Effect.WASH:
+		_wash(character, point)
+	impact_player.pitch_scale = 1.0 + 0.04 * (combo - 1)
 	_play(impact_player, reactions.pick_sound(object.sounds))
 	_puff(point, object.color, 14, 1.0)
 	_show_hitmarker(point)
 	# Sous le point d'impact : les points ne doivent pas cacher la grimace.
-	_popup(("TÊTE ! +%d" if zone == &"head" else "+%d") % (points * combo), point + Vector2(0, 190), 72 if zone == &"head" else 60)
-	_refresh_hud()
+	_show_noise(object.noises, point, object.color)
+	_popup(("TÊTE ! +%d" if zone == &"head" else "+%d") % points, point + Vector2(0, 190), 72 if zone == &"head" else 60)
+	if zone == &"head" and combo > _photo_combo:
+		_take_photo(character)
+	_after_scoring()
 	if _bomb == null:  # la foule a la parole pendant que la bombe tombe
 		if combo >= tuning.combo_max:
 			_drop_bomb()
 		else:
 			_speak(reactions.pick_line(character.data.id, object.id, on_screen(), elapsed), character.data.display_name, character.position.x)
 	_impact_feedback()
+
+
+func _add_points(points: int) -> int:
+	points *= tuning.rush_factor if rush else 1
+	score += points
+	return points
+
+
+func _after_scoring() -> void:
+	if stats.check_goal():
+		_popup("DÉFI RÉUSSI ! +%d" % _add_points(tuning.goal_points), Vector2(540, 560), 84, 1.0)
+		_play(event_player, applause_sound)
+		crowd.cheer(1.0)
+	_refresh_hud()
+
+
+func _wash(character: Character, point: Vector2) -> void:
+	var cleaned := character.wash()
+	stats.cleaned += cleaned
+	if cleaned > 0:
+		_popup("%d TACHE%s ! +%d" % [cleaned, "S" if cleaned > 1 else "", _add_points(cleaned * tuning.clean_points)], point + Vector2(0, 280), 56)
+
+
+## Photo de presse pour la une. Trois au plus par manche, car lire l'écran coûte cher sur un téléphone.
+func _take_photo(character: Character) -> void:
+	if DisplayServer.get_name() == "headless" or combo < _photo_combo + 2 and _photo_combo > 0:
+		return
+	_photo_combo = combo
+	var center := character.position + Vector2(0, -530)
+	await get_tree().create_timer(0.09, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	var to_pixels := get_viewport().get_final_transform() * world.get_global_transform_with_canvas()
+	var image := get_viewport().get_texture().get_image()
+	var area := Rect2i(to_pixels * Rect2(center - Vector2(400, 230), Vector2(800, 460))).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	if area.has_area():
+		photo = image.get_region(area)
+		photo.convert(Image.FORMAT_L8)
 
 
 func _speak(line: Dictionary, speaker: String, x: float) -> void:
@@ -293,6 +476,49 @@ func shake(strength: float, seconds: float) -> void:
 	_shake.tween_callback(func() -> void: stage.position = Vector2.ZERO)
 
 
+# --- Attaques spéciales ---
+
+func _on_special(character: Character) -> void:
+	if not playing:
+		return
+	match character.data.special:
+		CharacterData.Special.DECOY:
+			if character.lane_width() < 300.0:  # pas la place à deux
+				return
+			_place_decoy(character)
+		CharacterData.Special.SMOKE:
+			_spread_smoke()
+	_play(event_player, special_sound)
+	_popup(character.data.special_name, Vector2(character.position.x, 520), 72, 0.9)
+
+
+func _place_decoy(character: Character) -> void:
+	for old: Decoy in props.get_children():
+		old.topple()
+	var decoy := Decoy.new()
+	decoy.setup(character.data, tuning.decoy_time)
+	decoy.position = character.position
+	props.add_child(decoy)
+	_puff(character.position + Vector2(0, -380), Color.WHITE, 20, 1.2)
+	character.jump_aside()
+	_puff(character.position + Vector2(0, -380), Color.WHITE, 20, 1.2)
+
+
+func _spread_smoke() -> void:
+	for i in 9:
+		var cloud := Sprite2D.new()
+		cloud.texture = smoke_texture
+		cloud.position = Vector2(540.0 + (i - 4) * 115.0, 640.0 + (i * 2 % 3) * 170.0)
+		cloud.rotation = randf() * TAU
+		cloud.scale = Vector2.ZERO
+		effects.add_child(cloud)
+		var tween := cloud.create_tween()
+		tween.tween_property(cloud, ^"scale", Vector2.ONE * randf_range(1.35, 1.75), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(cloud, ^"position:x", randf_range(-60.0, 60.0), tuning.smoke_time).as_relative()
+		tween.tween_property(cloud, ^"scale", Vector2.ZERO, 0.3)
+		tween.tween_callback(cloud.queue_free)
+
+
 # --- Bombe de farine ---
 
 func _drop_bomb() -> void:
@@ -315,14 +541,16 @@ func _explode() -> void:
 	if not playing:
 		return
 	combo = 0
-	score += tuning.bomb_points
+	stats.bombs += 1
+	var points := _add_points(tuning.bomb_points)
+	crowd.cheer(1.0)
 	for character: Character in cast.get_children():
 		character.whiten()
 	for x: float in [160.0, 540.0, 920.0]:
 		_puff(Vector2(x, 760), Color.WHITE, 34, 2.2)
 	_play(fx_player, explosion_sound)
-	_popup("+%d" % tuning.bomb_points, Vector2(540, 640), 96)
-	_refresh_hud()
+	_popup("+%d" % points, Vector2(540, 640), 96)
+	_after_scoring()
 	_speak(reactions.pick_combo_line(elapsed), "", 540.0)
 	if effects_enabled:
 		shake(tuning.shake_strength * 2.0, tuning.shake_time * 2.0)
@@ -355,7 +583,31 @@ func _show_hitmarker(point: Vector2) -> void:
 	tween.tween_callback(marker.queue_free)
 
 
-func _popup(text: String, point: Vector2, font_size: int) -> void:
+## Bruit de BD, penché, à côté du point d'impact.
+func _show_noise(noises: Array, point: Vector2, color: Color) -> void:
+	if noises.is_empty():
+		return
+	var label := Label.new()
+	label.text = noises.pick_random()
+	label.theme_type_variation = &"Outlined"
+	label.add_theme_font_size_override(&"font_size", 92)
+	label.add_theme_color_override(&"font_color", color.lightened(0.15))
+	label.add_theme_constant_override(&"outline_size", 30)
+	effects.add_child(label)
+	var size := label.get_minimum_size()
+	var side := -1.0 if point.x > 540.0 else 1.0
+	label.position = (point + Vector2(side * 270.0, -110.0) - size / 2.0).clamp(Vector2(30, 500), Vector2(1050 - size.x, 1100))
+	label.pivot_offset = size / 2.0
+	label.rotation = side * randf_range(0.1, 0.22)
+	label.scale = Vector2.ONE * 0.2
+	var tween := label.create_tween()
+	tween.tween_property(label, ^"scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.3)
+	tween.tween_property(label, ^"modulate:a", 0.0, 0.15)
+	tween.tween_callback(label.queue_free)
+
+
+func _popup(text: String, point: Vector2, font_size: int, seconds := 0.45) -> void:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"Outlined"
@@ -363,8 +615,8 @@ func _popup(text: String, point: Vector2, font_size: int) -> void:
 	effects.add_child(label)
 	label.position = (point - label.get_minimum_size() / 2.0).clamp(Vector2(30, 480), Vector2(1050 - label.get_minimum_size().x, 1300))
 	var tween := label.create_tween()
-	tween.tween_property(label, ^"position:y", -90.0, 0.7).as_relative().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.parallel().tween_property(label, ^"modulate:a", 0.0, 0.3).set_delay(0.45)
+	tween.tween_property(label, ^"position:y", -90.0, seconds + 0.25).as_relative().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(label, ^"modulate:a", 0.0, 0.3).set_delay(seconds)
 	tween.tween_callback(label.queue_free)
 
 
@@ -373,6 +625,11 @@ func _refresh_hud() -> void:
 	combo_label.text = "Combo x%d" % maxi(combo, 1)
 	combo_bar.max_value = tuning.combo_max
 	combo_bar.value = combo
+	crowd.mood = float(combo) / tuning.combo_max
+	if stats.goal_reached:
+		goal_label.text = "Défi réussi !"
+	else:
+		goal_label.text = "Défi : %s (%d/%d)" % [stats.goal.text, stats.goal_progress(), stats.goal.target]
 
 
 func _play(player: AudioStreamPlayer, sound: AudioStream) -> void:

@@ -1,6 +1,6 @@
 extends Node
 ## Met en scène un moment du jeu pour une capture :
-## bash tools/shot.sh .cache/x.png 1.2 res://test/capture.tscn impact|duo|bombe|partie
+## bash tools/shot.sh .cache/x.png 1.2 res://test/capture.tscn impact|duo|bombe|nuage|harangue|carton|fumee|tarte|poisson|pigeon|fin|partie
 
 
 func _ready() -> void:
@@ -19,14 +19,28 @@ func _ready() -> void:
 	game.elapsed = 0.01
 	game._segment = 0
 	game._segments = [[]]
-	var ids: Array = {"impact": ["tribun"], "duo": ["tribun", "guetteuse"], "bombe": ["sortant"], "nuage": ["sortant"]}[moment]
+	var ids: Array = {"impact": ["tribun"], "duo": ["tribun", "guetteuse"], "bombe": ["sortant"], "nuage": ["sortant"], "harangue": ["tribun"], "carton": ["guetteuse"],
+		"fumee": ["sortant"], "tarte": ["tribun"], "poisson": ["guetteuse"], "pigeon": ["sortant"], "fin": ["guetteuse"]}[moment]
 	game.bring_on(game.characters.filter(func(c: CharacterData) -> bool: return String(c.id) in ids))
 	await get_tree().create_timer(0.75).timeout
 	var target: Character = game.cast.get_children().filter(func(c: Character) -> bool: return not c.leaving and String(c.data.id) == ids[0])[0]
-	var object: ProjectileData = game.projectiles[1 if moment == "nuage" else 0]
+	if moment in ["harangue", "carton", "fumee"]:
+		target.hits = game.tuning.hits_to_anger
+		target._special_wait = 0.0
+		target.face.texture = target.data.face_angry
+		return
+	if moment == "pigeon":
+		game.release_pigeon()
+		game._pigeon.position.x = 420.0 if game._pigeon._side > 0.0 else 660.0
+		return
+	var object: ProjectileData = game.projectiles[{"nuage": 1, "tarte": 3, "poisson": 4}.get(moment, 0)]
+	if moment == "fin":
+		game.score = 41800
+		game.finished.connect(func(_score: int, _found: Array[String]) -> void: print("FIN"))
+		get_tree().create_timer(0.6).timeout.connect(func() -> void: game._finish())
 	if moment == "bombe":
 		game.combo = game.tuning.combo_max - 1
-	game._hit(target, &"head", object, target.position + Vector2(20, -330))
+	game._hit(target, &"head", object, target.position + Vector2(20, -430))
 
 
 ## Joue une manche entière au rythme normal ; le journal dit ce qui s'est passé.

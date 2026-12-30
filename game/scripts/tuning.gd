@@ -38,6 +38,23 @@ extends Resource
 ## Touches d'affilée qui déclenchent la bombe de farine.
 @export_range(2, 30, 1) var combo_max := 7
 
+## Points par tache enlevée à l'éponge.
+@export_range(0, 1000, 10) var clean_points := 150
+@export_range(0, 10000, 100) var goal_points := 2000
+
+@export_group("Attaques et effets")
+## Attente entre la colère et la première attaque, puis entre deux attaques (s).
+@export_range(0.0, 10.0, 0.1) var special_first := 1.0
+@export_range(1.0, 20.0, 0.1) var special_every := 4.5
+## Durée pendant laquelle les objets sont repoussés (s).
+@export_range(0.2, 5.0, 0.1) var repel_time := 1.4
+@export_range(0.5, 10.0, 0.1) var decoy_time := 3.5
+@export_range(0.5, 10.0, 0.1) var smoke_time := 2.0
+## Tarte sur le visage : personnage immobile (s).
+@export_range(0.0, 5.0, 0.1) var stun_time := 1.6
+## Durée des taches (s).
+@export_range(0.5, 30.0, 0.5) var splat_time := 8.0
+
 @export_group("Répliques")
 ## Délai minimal entre deux répliques (s).
 @export_range(0.0, 8.0, 0.1) var line_delay := 2.0
@@ -45,5 +62,10 @@ extends Resource
 
 @export_group("Manche")
 @export_range(5, 180, 1) var round_time := 45.0
+## Fin de manche à points multipliés (s).
+@export_range(0, 60, 1) var rush_time := 10.0
+@export_range(1, 5, 1) var rush_factor := 2
+## Temps offert par le réveil du pigeon (s).
+@export_range(0, 20, 1) var pigeon_bonus := 5.0
 ## Touches avant que le personnage devienne furieux.
 @export_range(1, 20, 1) var hits_to_anger := 3

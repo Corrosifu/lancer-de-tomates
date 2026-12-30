@@ -16,5 +16,10 @@
 | 2026-12-29 | Style BD franco-belge vectoriel, façon jeux Flash d'Uzinagaz : gros contour, aplats, une ombre nette | Choix de Bilal, qui a rejeté le cartoon de la v1 (branche `v1-cartoon`) et un essai par générateur d'images |
 | 2026-12-29 | Roue en planches dans le décor, personnage libre devant | Clin d'œil à la référence, sans personne attaché ni sang |
 | 2026-12-29 | Les bras levés comptent comme le corps | Toucher un poing dessiné ne doit pas afficher « Raté » |
-
-- 29/12 : à la demande de Bilal, La Guetteuse est blonde, sans chapeau, en tailleur bleu (`art/make_svg.py`). Longue-vue et gag du regard conservés.
+| 2026-12-29 | La Guetteuse blonde, sans chapeau, en tailleur bleu ; longue-vue et gag du regard conservés | Demande de Bilal |
+| 2026-12-30 | Attaque spéciale seulement quand le personnage est furieux ; l'éponge le calme | Donne un choix : nettoyer pour les points et le calme, ou continuer à salir |
+| 2026-12-30 | Un objet repoussé ne casse pas le combo, le carton si | La harangue s'attend, le carton se repère |
+| 2026-12-30 | Pas de faux double pendant un duo | Pas assez de place à deux |
+| 2026-12-30 | Tarte, poisson et éponge ajoutés avant le test avec 5 amis | Demande de Bilal d'ajouter des fonctions ; ces objets étaient déjà dans `GAME_DESIGN.md` |
+| 2026-12-30 | Humour ajouté hors répliques : bruits de BD et titres de journal, jamais attribués à un personnage | `CLAUDE.md` interdit d'inventer une réplique |
+| 2026-12-30 | Photo de la une : trois lectures d'écran au plus par manche | Lire l'écran bloque un instant les téléphones |

@@ -4,6 +4,8 @@ extends Resource
 
 enum Move { BACK_AND_FORTH, RANDOM }
 enum Gag { NONE, DROP_ACCESSORY, VANISH_IN_CLOUD }
+## REPEL : repousse les objets. DECOY : laisse un double en carton. SMOKE : fumée devant la scène.
+enum Special { NONE, REPEL, DECOY, SMOKE }
 
 @export var id: StringName
 @export var display_name: String
@@ -40,3 +42,8 @@ enum Gag { NONE, DROP_ACCESSORY, VANISH_IN_CLOUD }
 @export var gag := Gag.NONE
 ## Identifiant de l'objet qui déclenche le gag.
 @export var gag_object: StringName
+
+@export_group("Attaque spéciale")
+## Lancée quand le personnage est furieux.
+@export var special := Special.NONE
+@export var special_name := ""

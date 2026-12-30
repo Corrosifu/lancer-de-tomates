@@ -28,3 +28,5 @@ pause = 0.25
 bounce = 20.0
 gag = 1
 gag_object = &"tomate"
+special = 1
+special_name = "HARANGUE !"

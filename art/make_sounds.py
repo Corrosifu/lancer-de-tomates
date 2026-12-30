@@ -44,4 +44,17 @@ big, air = noise(40, 0.985), noise(41, 0.9)
 save("explosion", 1.1, lambda t: 9 * big() * math.exp(-t * 4) + 0.8 * tone(90 * math.exp(-t * 3), t) * math.exp(-t * 5) + 0.7 * air() * math.exp(-t * 9))
 wind = noise(50, 0.75)
 save("lancer", 0.2, lambda t: wind() * math.sin(math.pi * t / 0.2) ** 2)
+for v in range(3):
+    wet, soft = noise(60 + v, 0.6), noise(70 + v, 0.93)
+    save(f"poisson_{v+1}", 0.3, lambda t, n=wet, v=v: 1.8 * n() * math.exp(-t * 48) + 0.9 * tone((320 + 50 * v) * math.exp(-t * 12), t) * math.exp(-t * 20) + (0.5 * n() * math.exp(-(t - 0.09) * 50) if t > 0.09 else 0))
+    save(f"tarte_{v+1}", 0.4, lambda t, n=soft, v=v: 4 * n() * math.exp(-t * 13) * (1 + 0.7 * tone(24 + 6 * v, t)) + 0.7 * tone((110 + 20 * v) * math.exp(-t * 6), t) * math.exp(-t * 14))
+    # Éponge : couinement mouillé, qui monte puis redescend.
+    save(f"eponge_{v+1}", 0.32, lambda t, n=wet, v=v: 0.7 * tone(520 + 90 * v + 260 * math.sin(math.pi * t / 0.32), t) * math.sin(math.pi * t / 0.32) + 0.5 * n() * math.exp(-t * 14))
+brass = lambda f, t: sum(tone(f * k, t) / k for k in (1, 2, 3, 4, 5))
+save("special", 0.55, lambda t: brass(116 if t < 0.2 else 98, t) * min(1, t * 50) * (1 if t < 0.2 else math.exp(-(t - 0.2) * 7)))  # coup de tuba
+save("reveil", 0.6, lambda t: (tone(1850, t) + 0.6 * tone(2470, t)) * (1 if int(t * 26) % 2 else 0.15) * math.exp(-t * 3))
+clap = noise(80, 0.35)
+beats = sorted(random.Random(81).uniform(0, 1.2) for _ in range(90))
+save("applaudissements", 1.5, lambda t: clap() * sum(math.exp(-(t - b) * 90) for b in beats if 0 <= t - b < 0.06) * math.exp(-t * 1.2))
+save("tic", 0.07, lambda t: tone(1300, t) * math.exp(-t * 80))
 print("Sons écrits dans", OUT)

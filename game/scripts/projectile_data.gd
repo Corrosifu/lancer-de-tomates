@@ -1,6 +1,9 @@
 class_name ProjectileData
 extends Resource
 
+## STUN : coup à la tête, reste collé au visage. SLAP : fait tourner. WASH : nettoie les taches et calme.
+enum Effect { NONE, STUN, SLAP, WASH }
+
 @export var id: StringName
 @export var display_name: String
 ## 1 = normal. Un objet lourd demande un geste plus vif et repousse davantage.
@@ -12,3 +15,6 @@ extends Resource
 @export var color := Color.WHITE
 ## Variantes du bruitage d'impact.
 @export var sounds: Array[AudioStream] = []
+## Bruits de BD affichés à l'impact.
+@export var noises: Array[String] = []
+@export var effect := Effect.NONE

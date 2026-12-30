@@ -23,3 +23,5 @@ speed = 300.0
 pause = 0.9
 bounce = 8.0
 looks_away = true
+special = 2
+special_name = "FAUSSE CIBLE !"

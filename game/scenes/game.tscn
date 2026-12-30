@@ -11,6 +11,18 @@
 [ext_resource type="AudioStream" path="res://audio/explosion.wav" id="explosion"]
 [ext_resource type="PackedScene" path="res://scenes/bubble.tscn" id="bubble"]
 
+[ext_resource type="Script" path="res://scripts/crowd.gd" id="crowd"]
+[ext_resource type="Texture2D" path="res://art/foule_1.svg" id="row1"]
+[ext_resource type="Texture2D" path="res://art/foule_2.svg" id="row2"]
+[ext_resource type="Texture2D" path="res://art/nuage.svg" id="smoke"]
+[ext_resource type="Texture2D" path="res://art/pigeon.svg" id="pigeon"]
+[ext_resource type="Texture2D" path="res://art/pigeon_aile.svg" id="wing"]
+[ext_resource type="Texture2D" path="res://art/tache_farine.svg" id="dropping"]
+[ext_resource type="AudioStream" path="res://audio/special.wav" id="special"]
+[ext_resource type="AudioStream" path="res://audio/reveil.wav" id="clock"]
+[ext_resource type="AudioStream" path="res://audio/applaudissements.wav" id="applause"]
+[ext_resource type="AudioStream" path="res://audio/tic.wav" id="tick"]
+
 [node name="Game" type="Node2D"]
 script = ExtResource("game")
 tuning = ExtResource("tuning")
@@ -19,6 +31,14 @@ bomb_texture = ExtResource("bomb")
 throw_sound = ExtResource("throw")
 combo_sound = ExtResource("combo")
 explosion_sound = ExtResource("explosion")
+special_sound = ExtResource("special")
+clock_sound = ExtResource("clock")
+applause_sound = ExtResource("applause")
+tick_sound = ExtResource("tick")
+smoke_texture = ExtResource("smoke")
+pigeon_texture = ExtResource("pigeon")
+wing_texture = ExtResource("wing")
+dropping_texture = ExtResource("dropping")
 
 [node name="World" type="Node2D" parent="."]
 
@@ -33,7 +53,23 @@ position = Vector2(540, 760)
 scale = Vector2(0.94, 0.94)
 texture = ExtResource("wheel")
 
+[node name="Props" type="Node2D" parent="World/Stage"]
+
 [node name="Cast" type="Node2D" parent="World/Stage"]
+
+[node name="Crowd" type="Node2D" parent="World/Stage"]
+position = Vector2(540, 1366)
+script = ExtResource("crowd")
+
+[node name="Back" type="Sprite2D" parent="World/Stage/Crowd"]
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("row1")
+offset = Vector2(0, -120)
+
+[node name="Front" type="Sprite2D" parent="World/Stage/Crowd"]
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("row2")
+offset = Vector2(0, -120)
 
 [node name="Flying" type="Node2D" parent="World/Stage"]
 
@@ -50,6 +86,10 @@ max_polyphony = 4
 
 [node name="FxPlayer" type="AudioStreamPlayer" parent="."]
 volume_db = -6.0
+max_polyphony = 4
+
+[node name="EventPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -4.0
 max_polyphony = 4
 
 [node name="Hud" type="CanvasLayer" parent="."]
@@ -112,6 +152,19 @@ layout_mode = 2
 mouse_filter = 2
 show_percentage = false
 
+[node name="Goal" type="Label" parent="Hud/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 38.0
+offset_bottom = 90.0
+theme_type_variation = &"Outlined"
+theme_override_font_sizes/font_size = 38
+theme_override_constants/outline_size = 16
+theme_override_colors/font_color = Color(1, 0.824, 0.247, 1)
+horizontal_alignment = 1
+
 [node name="Objects" type="HBoxContainer" parent="Hud/Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -119,9 +172,9 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 50.0
+offset_left = 24.0
 offset_top = -310.0
-offset_right = -50.0
+offset_right = -24.0
 offset_bottom = -100.0
 grow_vertical = 0
-theme_override_constants/separation = 24
+theme_override_constants/separation = 10
